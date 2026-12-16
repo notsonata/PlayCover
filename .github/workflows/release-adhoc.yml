@@ -1,0 +1,118 @@
+name: Release (ad hoc)
+
+# Builds PlayCover signed ad hoc (this fork has no Developer ID) and attaches a DMG and
+# a zip to a GitHub prerelease. Runs when a tag is pushed, or manually for an existing tag.
+#
+# Ad hoc builds aren't notarized: macOS blocks them on first open. Right-click > Open,
+# or run: xattr -cr /Applications/PlayCover.app
+
+on:
+  push:
+    tags: ["*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to build and release
+        required: true
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Release
+    runs-on: macos-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install Carthage
+        run: brew install carthage
+
+      - name: Cache Carthage builds
+        uses: actions/cache@v4
+        with:
+          path: Carthage/Build
+          key: carthage-${{ runner.os }}-${{ hashFiles('Cartfile.resolved') }}
+
+      - name: Build PlayTools
+        run: carthage bootstrap --use-xcframeworks --cache-builds
+
+      - name: Show Carthage errors
+        if: failure()
+        run: |
+          for log in "${TMPDIR:-/tmp}"/carthage-xcodebuild.*.log; do
+            echo "== $log"
+            grep -E 'error:|\*\* .* FAILED \*\*' "$log" | head -60 || true
+            tail -40 "$log"
+          done
+
+      # Upstream's appcast would offer upstream builds as updates and replace this fork.
+      # This fork publishes no appcast, so Sparkle finds nothing to update to.
+      - name: Point Sparkle at this fork
+        run: |
+          /usr/libexec/PlistBuddy -c \
+            "Set :SUFeedURL https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/update/appcast.xml" \
+            PlayCover/Info.plist
+
+      - name: Build PlayCover
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project PlayCover.xcodeproj \
+            -scheme PlayCover \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath build \
+            FASTLANE=1 \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- \
+            EXPANDED_CODE_SIGN_IDENTITY_NAME=- \
+            DEVELOPMENT_TEAM= \
+            | tee build.log | grep -E '(error|warning: .*\.swift|BUILD (SUCCEEDED|FAILED))' || true
+          grep -q 'BUILD SUCCEEDED' build.log
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-log
+          path: build.log
+
+      - name: Package
+        run: |
+          APP=build/Build/Products/Release/PlayCover.app
+          codesign --verify --deep --verbose=2 "$APP"
+          ditto -c -k --keepParent "$APP" "PlayCover-${TAG}.zip"
+
+          mkdir dmg
+          ditto "$APP" dmg/PlayCover.app
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname PlayCover -srcfolder dmg -ov -format UDZO "PlayCover-${TAG}.dmg"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES="Ad hoc signed build, not notarized. macOS blocks it on first open: right-click PlayCover > Open, or run \`xattr -cr /Applications/PlayCover.app\`. Move PlayCover to /Applications before using it."
+          FILES=("PlayCover-${TAG}.dmg" "PlayCover-${TAG}.zip")
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+          else
+            gh release create "$TAG" "${FILES[@]}" \
+              --title "PlayCover $TAG" \
+              --prerelease \
+              --notes "$NOTES" \
+              --generate-notes
+          fi
