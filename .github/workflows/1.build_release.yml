@@ -10,6 +10,8 @@ env:
   CI: true
 jobs:
   build:
+    # Needs the upstream signing secrets, so it only works in PlayCover/PlayCover
+    if: github.repository == 'PlayCover/PlayCover'
     runs-on: macos-latest
     env:
       GITHUB_ACCESS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
