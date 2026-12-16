@@ -63,7 +63,7 @@ enum InstallLocationPicker {
                 "installLocation.message",
                 value: "Apps on an external drive stay in your library while the drive is disconnected, "
                     + "but can't be opened until you connect it again. "
-                    + "Game data downloaded by the app is still stored on this Mac.",
+                    + "On APFS drives, game data is stored on the same drive after the first launch.",
                 comment: "")
             alert.alertStyle = .informational
             let choices = addButtons(to: alert)

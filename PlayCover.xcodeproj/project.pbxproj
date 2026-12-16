@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A199D725C364B5E9DC1927DB /* AppDataVolumes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52062E9E124F32CDE2F32344 /* AppDataVolumes.swift */; };
 		ADF21AD89427E08AD7721640 /* UnavailableAppView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE90788A11A6C8D5EA03CA66 /* UnavailableAppView.swift */; };
 		C44972325EC1F18DBF230BA1 /* InstallLocationPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 180E71EAE67F139D7F7A7438 /* InstallLocationPicker.swift */; };
 		8B442BB31B3CE09104507133 /* InstallLocations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B944ECF9A79F681EC470EA /* InstallLocations.swift */; };
@@ -101,6 +102,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		52062E9E124F32CDE2F32344 /* AppDataVolumes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDataVolumes.swift; sourceTree = "<group>"; };
 		AE90788A11A6C8D5EA03CA66 /* UnavailableAppView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnavailableAppView.swift; sourceTree = "<group>"; };
 		180E71EAE67F139D7F7A7438 /* InstallLocationPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallLocationPicker.swift; sourceTree = "<group>"; };
 		92B944ECF9A79F681EC470EA /* InstallLocations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallLocations.swift; sourceTree = "<group>"; };
@@ -299,6 +301,7 @@
 				92EE06D9274EB009002C907B /* PlayApp.swift */,
 				923421F6275F40300030CD7D /* AppContainer.swift */,
 				92B944ECF9A79F681EC470EA /* InstallLocations.swift */,
+				52062E9E124F32CDE2F32344 /* AppDataVolumes.swift */,
 				92ECD8AD274E787200DB7AC6 /* AppInfo.swift */,
 				9286D295273A7E4200958DD3 /* AppSettings.swift */,
 				B1419FB528BA82EE000CB69F /* DiscordActivity.swift */,
@@ -727,6 +730,7 @@
 				9272F19E273B74C800DFBEF1 /* AppsVM.swift in Sources */,
 				923421F7275F40300030CD7D /* AppContainer.swift in Sources */,
 				8B442BB31B3CE09104507133 /* InstallLocations.swift in Sources */,
+				A199D725C364B5E9DC1927DB /* AppDataVolumes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

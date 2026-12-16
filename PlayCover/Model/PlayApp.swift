@@ -23,6 +23,8 @@ class PlayApp: BaseApp {
     var displaySleepAssertionID: IOPMAssertionID?
     public var isStarting = false
     var sessionDisableKeychain: Bool = false
+    /// The app's container didn't exist yet at launch, so its data moves to the drive after it quits
+    var moveDataAfterExit = false
 
     // MARK: - Init
     override init(appUrl: URL) {
@@ -96,6 +98,10 @@ class PlayApp: BaseApp {
             // Wait for keychain unlock to finish before continuing
             await unlockKeyCover()
 
+            // Mount the drive volume holding the app's data, so it never starts with an empty
+            // data folder on this Mac
+            moveDataAfterExit = try AppDataVolumes.shared.prepare(self) == .containerNotCreated
+
             if try !PlayTools.isInstalled() {
                 Log.shared.error("PlayTools are not installed! Please move PlayCover.app into Applications!")
             } else if try !Macho.isMachoValidArch(executable) {
@@ -117,6 +123,7 @@ class PlayApp: BaseApp {
             }
             isStarting = false
         } catch {
+            isStarting = false
             Log.shared.error(error)
         }
     }
@@ -188,6 +195,7 @@ extension PlayApp {
                     }
                     // Things that are run after the app is closed
                     self.lockKeyCover()
+                    self.moveDataToDriveIfNeeded()
                 }
             }
         )
@@ -321,6 +329,11 @@ extension PlayApp {
     }
 
     func clearAllCache() async {
+        do {
+            try AppDataVolumes.shared.removeVolume(for: info.bundleIdentifier)
+        } catch {
+            Log.shared.error(error)
+        }
         Uninstaller.clearExternalCache(info.bundleIdentifier)
     }
 

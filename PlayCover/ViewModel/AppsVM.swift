@@ -38,6 +38,14 @@ class AppsVM: ObservableObject {
                 self?.fetchApps()
             }
         }
+
+        // macOS mounts a reconnected drive's data volumes under /Volumes. Move them back over the
+        // apps' data folders.
+        center.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: nil) { _ in
+            Task.detached(priority: .utility) {
+                AppDataVolumes.shared.remountAll()
+            }
+        }
     }
 
     static func ensureBaseDirectoriesExist() throws {
