@@ -8,11 +8,14 @@
 //  free space.
 //
 
+// swiftlint:disable file_length
+import AppKit
 import Foundation
 
 enum AppDataVolumeError: LocalizedError {
     case driveNotConnected(app: String, volume: String)
     case notAPFS
+    case needsFullDiskAccess
     case command(String)
 
     var errorDescription: String? {
@@ -23,6 +26,13 @@ enum AppDataVolumeError: LocalizedError {
                 value: "The data for %@ is on the volume “%@”, which isn't connected. "
                     + "Connect the drive and try again.",
                 comment: ""), app, volume)
+        case .needsFullDiskAccess:
+            return NSLocalizedString(
+                "dataVolume.error.fullDiskAccess",
+                value: "PlayCover needs Full Disk Access to move a game's data to its drive. "
+                    + "Turn on PlayCover in System Settings > Privacy & Security > Full Disk Access, "
+                    + "then quit and reopen PlayCover.",
+                comment: "")
         case .notAPFS:
             return NSLocalizedString(
                 "dataVolume.error.notAPFS",
@@ -82,7 +92,12 @@ final class AppDataVolumes {
         let container = app.container.containerUrl
 
         if let entry = entry(for: bundleID) {
-            try mount(entry, appName: app.name, container: container)
+            do {
+                try mount(entry, appName: app.name, container: container)
+            } catch where AppDataVolumes.isPermissionError(error) {
+                AppDataVolumes.showFullDiskAccessAlert()
+                throw AppDataVolumeError.needsFullDiskAccess
+            }
             return .ready
         }
 
@@ -101,6 +116,9 @@ final class AppDataVolumes {
             return .ready
         } catch AppDataVolumeError.notAPFS {
             Log.shared.log("\(bundleID) is on a drive that isn't APFS, so its data stays on this Mac")
+            return .notManaged
+        } catch where AppDataVolumes.isPermissionError(error) {
+            AppDataVolumes.showFullDiskAccessAlert()
             return .notManaged
         } catch {
             Log.shared.error(error)
@@ -373,5 +391,37 @@ extension AppDataVolumes {
             + command.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
             + "\" with administrator privileges"
         return try run("/usr/bin/osascript", ["-e", script])
+    }
+
+    // MARK: - Permissions
+
+    /// macOS protects other apps' containers; changing them needs Full Disk Access
+    static func isPermissionError(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        if nsError.domain == NSCocoaErrorDomain,
+           [NSFileWriteNoPermissionError, NSFileReadNoPermissionError].contains(nsError.code) {
+            return true
+        }
+        let posix = (nsError.userInfo[NSUnderlyingErrorKey] as? NSError) ?? nsError
+        return posix.domain == NSPOSIXErrorDomain && [Int(EPERM), Int(EACCES)].contains(posix.code)
+    }
+
+    static func showFullDiskAccessAlert() {
+        Task { @MainActor in
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = NSLocalizedString("dataVolume.fullDiskAccess.title",
+                                                  value: "Allow Full Disk Access",
+                                                  comment: "")
+            alert.informativeText = AppDataVolumeError.needsFullDiskAccess.localizedDescription
+            alert.addButton(withTitle: NSLocalizedString("dataVolume.fullDiskAccess.open",
+                                                         value: "Open System Settings",
+                                                         comment: ""))
+            alert.addButton(withTitle: NSLocalizedString("button.Cancel", comment: ""))
+            if alert.runModal() == .alertFirstButtonReturn,
+               let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
+                NSWorkspace.shared.open(url)
+            }
+        }
     }
 }

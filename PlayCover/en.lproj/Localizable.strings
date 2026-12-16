@@ -378,3 +378,6 @@
 "dataVolume.error.missing" = "The data for %@ is on the volume “%@”, which isn't connected. Connect the drive and try again.";
 "dataVolume.error.notAPFS" = "Game data can only be stored on APFS drives.";
 "dataVolume.error.command" = "Couldn't set up the game's data volume: %@";
+"dataVolume.error.fullDiskAccess" = "PlayCover needs Full Disk Access to move a game's data to its drive. Turn on PlayCover in System Settings > Privacy & Security > Full Disk Access, then quit and reopen PlayCover.";
+"dataVolume.fullDiskAccess.title" = "Allow Full Disk Access";
+"dataVolume.fullDiskAccess.open" = "Open System Settings";
