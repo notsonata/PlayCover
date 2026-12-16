@@ -14,7 +14,18 @@ public class IPA {
         self.url = url
     }
 
-    public func allocateTempDir() throws {
+    /// - Parameter folder: Create the directory on the same volume as this folder, so the
+    ///   unpacked app can be moved into it without copying. Falls back to the user's temp folder.
+    public func allocateTempDir(near folder: URL? = nil) throws {
+        if let folder = folder,
+           let nearby = try? FileManager.default.url(for: .itemReplacementDirectory,
+                                                     in: .userDomainMask,
+                                                     appropriateFor: folder,
+                                                     create: true) {
+            tmpDir = nearby
+            return
+        }
+
         tmpDir = try FileManager.default.url(for: .itemReplacementDirectory,
                                              in: .userDomainMask,
                                              appropriateFor: FileManager.default.temporaryDirectory,

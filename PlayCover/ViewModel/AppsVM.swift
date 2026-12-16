@@ -3,7 +3,16 @@
 //  PlayCover
 //
 
+import AppKit
 import Foundation
+
+/// An app installed on a drive that isn't connected, or that was moved away from where it was installed
+struct UnavailableApp: Identifiable {
+    let record: InstallRecord
+    let status: InstallLocationStatus
+
+    var id: String { record.bundleIdentifier }
+}
 
 class AppsVM: ObservableObject {
 
@@ -14,7 +23,21 @@ class AppsVM: ObservableObject {
     private init() {
         try? AppsVM.ensureBaseDirectoriesExist()
         PlayTools.installOnSystem()
+        observeVolumes()
         fetchApps()
+    }
+
+    /// Refresh the library when a drive is connected or ejected, so apps on it appear or grey out
+    private func observeVolumes() {
+        let center = NSWorkspace.shared.notificationCenter
+        let names = [NSWorkspace.didMountNotification,
+                     NSWorkspace.didUnmountNotification,
+                     NSWorkspace.didRenameVolumeNotification]
+        for name in names {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.fetchApps()
+            }
+        }
     }
 
     static func ensureBaseDirectoriesExist() throws {
@@ -26,6 +49,8 @@ class AppsVM: ObservableObject {
 
     @Published var filteredApps: [PlayApp] = []
     @Published var apps: [PlayApp] = []
+    @Published var unavailableApps: [UnavailableApp] = []
+    @Published var filteredUnavailableApps: [UnavailableApp] = []
     @Published var searchText: String = ""
     @Published var updatingApps = true
 
@@ -35,6 +60,8 @@ class AppsVM: ObservableObject {
 
             filteredApps.removeAll()
             apps.removeAll()
+            unavailableApps.removeAll()
+            filteredUnavailableApps.removeAll()
 
             do {
                 let directoryContents = try FileManager.default
@@ -60,6 +87,8 @@ class AppsVM: ObservableObject {
                 print(error)
             }
 
+            loadRelocatedApps()
+
             filteredApps.sort(by: { $0.name.lowercased() < $1.name.lowercased() })
 
             do {
@@ -84,5 +113,35 @@ class AppsVM: ObservableObject {
 
             updatingApps = false
         }
+    }
+
+    /// Adds apps installed outside the default folder. Ones that can't be reached are listed as unavailable.
+    @MainActor
+    private func loadRelocatedApps() {
+        let installed = Set(apps.map { $0.info.bundleIdentifier })
+        let query = searchText.lowercased()
+
+        for record in InstallLocations.shared.records where !installed.contains(record.bundleIdentifier) {
+            let status = InstallLocations.shared.status(of: record)
+
+            if case .available(let url) = status {
+                let app = PlayApp(appUrl: url)
+                print("Application installed under:", url.path)
+                apps.append(app)
+                if query.isEmpty || app.searchText.contains(query) {
+                    filteredApps.append(app)
+                }
+                InstallLocations.shared.refresh(record, from: app)
+            } else {
+                let unavailable = UnavailableApp(record: record, status: status)
+                unavailableApps.append(unavailable)
+                if query.isEmpty || record.name.lowercased().contains(query) {
+                    filteredUnavailableApps.append(unavailable)
+                }
+                PlayApp.removeAlias(named: record.name)
+            }
+        }
+
+        filteredUnavailableApps.sort(by: { $0.record.name.lowercased() < $1.record.name.lowercased() })
     }
 }

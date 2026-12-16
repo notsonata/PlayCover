@@ -44,7 +44,7 @@ class Installer {
         }
     }
 
-    // swiftlint:disable:next function_body_length
+    // swiftlint:disable:next function_body_length cyclomatic_complexity
     static func install(ipaUrl: URL, export: Bool, returnCompletion: @escaping (URL?) -> Void) {
         // If (the option key is held or the install playtools popup settings is true) and its not an export,
         //    then show the installer dialog
@@ -58,6 +58,15 @@ class Installer {
             installPlayTools = InstallPreferences.shared.alwaysInstallPlayTools
         }
 
+        var destination = AppsVM.appDirectory
+        if !export {
+            guard let folder = InstallLocationPicker.chooseFolder(for: ipaUrl) else {
+                returnCompletion(nil)
+                return
+            }
+            destination = folder
+        }
+
         InstallVM.shared.next(.begin, 0.0, 0.0)
 
         Task(priority: .userInitiated) {
@@ -66,7 +75,8 @@ class Installer {
 
             do {
                 InstallVM.shared.next(.unzip, 0.0, 0.5)
-                try ipa.allocateTempDir()
+                // Unpack on the destination drive so a large app doesn't need room on both drives
+                try ipa.allocateTempDir(near: export ? nil : destination)
 
                 let app = try ipa.unzip()
                 if await ipa.checkOfficialMacOS(app: IPA.Application.base(app)) {
@@ -116,7 +126,7 @@ class Installer {
                 if export {
                     finalURL = try ipa.packIPABack(app: app.url)
                 } else {
-                    finalURL = try wrap(app)
+                    finalURL = try wrap(app, into: destination)
                     let installedApp = PlayApp(appUrl: finalURL)
 
                     installedApp.sign()
@@ -220,18 +230,52 @@ class Installer {
     }
 
     /// Generates a wrapper bundle for an iOS app that allows it to be launched from Finder and other macOS UIs
-    static func wrap(_ baseApp: BaseApp) throws -> URL {
+    static func wrap(_ baseApp: BaseApp, into folder: URL = AppsVM.appDirectory) throws -> URL {
         let info = AppInfo(contentsOf: baseApp.url
             .appendingPathComponent("Info")
             .appendingPathExtension("plist"))
-        let location = AppsVM.appDirectory
-            .appendingEscapedPathComponent(info.bundleIdentifier)
+        let bundleID = info.bundleIdentifier
+        let location = folder
+            .appendingEscapedPathComponent(bundleID)
             .appendingPathExtension("app")
+        let previousCopies = installedCopies(of: bundleID)
+
         if FileManager.default.fileExists(atPath: location.path) {
             try FileManager.default.removeItem(at: location)
         }
 
         try FileManager.default.moveItem(at: baseApp.url, to: location)
+
+        // Reinstalling into a different folder replaces the old copy instead of leaving two
+        for copy in previousCopies where copy.standardizedFileURL.path != location.standardizedFileURL.path {
+            FileManager.default.delete(at: copy)
+        }
+
+        if InstallLocations.isDefault(folder) {
+            InstallLocations.shared.forget(bundleID)
+        } else {
+            InstallLocations.shared.register(appURL: location, info: info)
+        }
+
         return location
+    }
+
+    /// Every reachable installed copy of an app, in the default folder or a custom one
+    private static func installedCopies(of bundleID: String) -> [URL] {
+        var copies: [URL] = []
+
+        let internalCopy = AppsVM.appDirectory
+            .appendingEscapedPathComponent(bundleID)
+            .appendingPathExtension("app")
+        if FileManager.default.fileExists(atPath: internalCopy.path) {
+            copies.append(internalCopy)
+        }
+
+        if let record = InstallLocations.shared.record(for: bundleID),
+           case .available(let externalCopy) = InstallLocations.shared.status(of: record) {
+            copies.append(externalCopy)
+        }
+
+        return copies
     }
 }
