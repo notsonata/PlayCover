@@ -66,6 +66,15 @@ jobs:
       - name: Build PlayTools
         run: carthage bootstrap --use-xcframeworks --cache-builds
 
+      - name: Show Carthage errors
+        if: failure()
+        run: |
+          for log in "${TMPDIR:-/tmp}"/carthage-xcodebuild.*.log; do
+            echo "== $log"
+            grep -E 'error:|\*\* .* FAILED \*\*' "$log" | head -60 || true
+            tail -40 "$log"
+          done
+
       # FASTLANE=1 skips the Xcode build phases that run SwiftLint and Carthage again.
       # The fork has no Developer ID, so everything is signed ad hoc ("-").
       - name: Build PlayCover
