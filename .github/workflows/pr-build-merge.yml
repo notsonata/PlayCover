@@ -53,8 +53,9 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
-      - name: Install Carthage
-        run: brew install carthage
+      # PlayTools' Xcode project runs SwiftLint as a build phase and fails without it
+      - name: Install Carthage and SwiftLint
+        run: brew install carthage swiftlint
 
       - name: Cache Carthage builds
         uses: actions/cache@v4
