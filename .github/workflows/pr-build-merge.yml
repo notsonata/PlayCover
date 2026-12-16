@@ -78,6 +78,7 @@ jobs:
 
       # FASTLANE=1 skips the Xcode build phases that run SwiftLint and Carthage again.
       # The fork has no Developer ID, so everything is signed ad hoc ("-").
+      # Hardened runtime is off: its library validation rejects ad hoc frameworks.
       - name: Build PlayCover
         run: |
           set -o pipefail
@@ -92,6 +93,7 @@ jobs:
             CODE_SIGN_IDENTITY=- \
             EXPANDED_CODE_SIGN_IDENTITY_NAME=- \
             DEVELOPMENT_TEAM= \
+            ENABLE_HARDENED_RUNTIME=NO \
             | tee build.log | grep -E '(error|warning: .*\.swift|BUILD (SUCCEEDED|FAILED))' || true
           grep -q 'BUILD SUCCEEDED' build.log
 

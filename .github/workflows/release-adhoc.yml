@@ -81,6 +81,7 @@ jobs:
             CODE_SIGN_IDENTITY=- \
             EXPANDED_CODE_SIGN_IDENTITY_NAME=- \
             DEVELOPMENT_TEAM= \
+            ENABLE_HARDENED_RUNTIME=NO \
             | tee build.log | grep -E '(error|warning: .*\.swift|BUILD (SUCCEEDED|FAILED))' || true
           grep -q 'BUILD SUCCEEDED' build.log
 
