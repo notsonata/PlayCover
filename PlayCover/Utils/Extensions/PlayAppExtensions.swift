@@ -78,4 +78,9 @@ extension PlayApp {
     func removeAlias() {
         FileManager.default.delete(at: aliasURL)
     }
+
+    /// Removes the Launchpad alias of an app that can't be reached, so it doesn't point at a missing drive
+    static func removeAlias(named name: String) {
+        FileManager.default.delete(at: aliasDirectory.appendingPathComponent(name).appendingPathExtension("app"))
+    }
 }

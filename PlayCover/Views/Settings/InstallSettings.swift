@@ -17,6 +17,8 @@ class InstallPreferences: NSObject, ObservableObject {
     @AppStorage("ShowInstallPopup") var showInstallPopup = false
 
     @AppStorage("ShowAppStorePopup") var showAppStorePopup = true
+
+    @AppStorage("AskInstallLocation") var askInstallLocation = true
 }
 
 struct InstallSettings: View {
@@ -42,6 +44,12 @@ struct InstallSettings: View {
             Toggle("preferences.toggle.showAppStorePopup", isOn: $installPreferences.showAppStorePopup)
             Spacer()
                 .frame(height: 20)
+            Toggle(NSLocalizedString("preferences.toggle.askInstallLocation",
+                                     value: "Ask where to install new apps",
+                                     comment: ""),
+                   isOn: $installPreferences.askInstallLocation)
+            Spacer()
+                .frame(height: 20)
             Toggle("preferences.toggle.showInstallPopup", isOn: $installPreferences.showInstallPopup)
             GroupBox {
                 VStack {
@@ -58,6 +66,6 @@ struct InstallSettings: View {
             }.disabled(installPreferences.showInstallPopup)
         }
         .padding(20)
-        .frame(width: 600, height: 200)
+        .frame(width: 600, height: 240)
     }
 }

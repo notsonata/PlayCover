@@ -346,3 +346,31 @@
 "alert.version.title" = "New Version Available";
 "alert.version.text" = "A new version for %@ is available. Do you want to download it?";
 
+// Install location
+"installLocation.title" = "Where do you want to install %@?";
+"installLocation.thisApp" = "this app";
+"installLocation.message" = "Apps on an external drive stay in your library while the drive is disconnected, but can't be opened until you connect it again. Game data downloaded by the app is still stored on this Mac.";
+"installLocation.default" = "PlayCover Folder";
+"installLocation.lastOnVolume" = "%@ on “%@”";
+"installLocation.choose" = "Choose Folder…";
+"installLocation.panelTitle" = "Choose Install Location";
+"installLocation.panelPrompt" = "Install Here";
+"installLocation.error.title" = "Can't install to this folder";
+"installLocation.error.fileSystem" = "This drive uses %@. PlayCover can only install apps on APFS or Mac OS Extended drives, because signing apps needs features other formats don't have.";
+"installLocation.error.notWritable" = "PlayCover can't write to this folder.";
+"installLocation.error.reserved" = "PlayCover manages this folder itself. Choose a different folder.";
+"preferences.toggle.askInstallLocation" = "Ask where to install new apps";
+"unavailableApp.locate" = "Locate App…";
+"unavailableApp.forget" = "Remove from Library";
+"unavailableApp.externalDrive" = "external drive";
+"unavailableApp.missing" = "Not found where it was installed";
+"unavailableApp.disconnected" = "“%@” is not connected";
+"unavailableApp.missing.title" = "Can't find %@";
+"unavailableApp.missing.message" = "It was installed at %@. If you moved it, use Locate App.";
+"unavailableApp.disconnected.title" = "%@ is on “%@”";
+"unavailableApp.disconnected.message" = "Connect the drive to play.";
+"unavailableApp.wrongApp" = "That isn't %@";
+"unavailableApp.wrongApp.message" = "Choose the app with the bundle ID %@.";
+"unavailableApp.forget.title" = "Remove %@ from your library?";
+"unavailableApp.forget.message" = "The app stays on the drive. To add it back, install it again.";
+"unavailableApp.forget.confirm" = "Remove";

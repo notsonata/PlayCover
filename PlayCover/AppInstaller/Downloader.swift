@@ -174,16 +174,18 @@ class DownloadApp {
 
     private func proceedInstall(_ url: URL?, deleteIPA: Bool = true) {
         if let url = url {
-            Installer.install(ipaUrl: url, export: false, returnCompletion: { _ in
+            Installer.install(ipaUrl: url, export: false, returnCompletion: { installed in
                 Task { @MainActor in
                     if deleteIPA {
                         FileManager.default.delete(at: url)
                     }
                     AppsVM.shared.fetchApps()
                     StoreVM.shared.resolveSources()
-                    NotifyService.shared.notify(
-                        NSLocalizedString("notification.appInstalled", comment: ""),
-                        NSLocalizedString("notification.appInstalled.message", comment: ""))
+                    if installed != nil {
+                        NotifyService.shared.notify(
+                            NSLocalizedString("notification.appInstalled", comment: ""),
+                            NSLocalizedString("notification.appInstalled.message", comment: ""))
+                    }
                     self.downloadVM.storeAppData = nil
                 }
             })

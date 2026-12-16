@@ -190,7 +190,9 @@ class Uninstaller {
 
     static func pruneFiles() {
         do {
+            // Apps on a disconnected drive aren't in `apps`, but their settings and data must be kept
             let bundleIds = AppsVM.shared.apps.map { $0.info.bundleIdentifier }
+                + InstallLocations.shared.records.map { $0.bundleIdentifier }
             let danglingItems = try PlayApp.bundleIDCache.filter { !bundleIds.contains($0) }
 
             var fullPruneURLs = pruneURLs

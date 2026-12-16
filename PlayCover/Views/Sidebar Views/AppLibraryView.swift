@@ -24,9 +24,10 @@ struct AppLibraryView: View {
 
     var body: some View {
         Group {
-            if !appsVM.apps.isEmpty || appsVM.updatingApps {
+            if !appsVM.apps.isEmpty || !appsVM.unavailableApps.isEmpty || appsVM.updatingApps {
                 ScrollView {
                     AppDisplayView(apps: appsVM.filteredApps,
+                                      unavailableApps: appsVM.filteredUnavailableApps,
                                       selectedBackgroundColor: $selectedBackgroundColor,
                                       selectedTextColor: $selectedTextColor,
                                       selected: $selected,
@@ -170,9 +171,10 @@ struct AppLibraryView: View {
     }
 
     private func installApp(_ url: URL) {
-        Installer.install(ipaUrl: url, export: false, returnCompletion: { _ in
+        Installer.install(ipaUrl: url, export: false, returnCompletion: { installed in
             Task { @MainActor in
                 appsVM.fetchApps()
+                guard installed != nil else { return }
                 NotifyService.shared.notify(
                     NSLocalizedString("notification.appInstalled", comment: ""),
                     NSLocalizedString("notification.appInstalled.message", comment: ""))
@@ -191,6 +193,7 @@ struct AppLibraryView: View {
 
 struct AppDisplayView: View {
     var apps: [PlayApp]
+    var unavailableApps: [UnavailableApp] = []
     @Binding var selectedBackgroundColor: Color
     @Binding var selectedTextColor: Color
     @Binding var selected: PlayApp?
@@ -201,6 +204,7 @@ struct AppDisplayView: View {
     @State private var viewModels: [String: PlayAppVM] = [:]
 
     var gridLayout: [GridItem]
+    @ViewBuilder
     var playAppViews: some View {
         ForEach(apps, id: \.url) { app in
             let viewModel = viewModels[app.url.absoluteString, default: PlayAppVM(app: app)]
@@ -212,6 +216,9 @@ struct AppDisplayView: View {
                 .onAppear {
                     viewModels[app.url.absoluteString] = viewModel
                 }
+        }
+        ForEach(unavailableApps) { app in
+            UnavailableAppView(app: app, isList: isList)
         }
     }
 

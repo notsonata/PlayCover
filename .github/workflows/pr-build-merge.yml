@@ -1,0 +1,141 @@
+name: PR Build & Merge
+
+# Lints and compiles every pull request into develop. When both pass, the PR is
+# squash-merged and its branch deleted. Pushes to develop and manual runs only build.
+#
+# Skip the merge for a PR by marking it as a draft or adding the "no-automerge" label.
+
+on:
+  pull_request:
+    branches: [develop]
+    types: [opened, synchronize, reopened, ready_for_review, unlabeled]
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: pr-build-merge-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SWIFTLINT_VERSION: 0.65.1
+
+jobs:
+  lint:
+    name: SwiftLint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install SwiftLint
+        run: |
+          curl -sSL -o swiftlint.zip \
+            "https://github.com/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/swiftlint_linux_amd64.zip"
+          unzip -q swiftlint.zip -d "$RUNNER_TEMP/swiftlint"
+          echo "$RUNNER_TEMP/swiftlint" >> "$GITHUB_PATH"
+
+      # Fails on lint errors. Warnings are reported but don't fail, because develop
+      # already has warnings that this workflow shouldn't block on.
+      - name: Lint
+        run: swiftlint-static lint --reporter github-actions-logging
+
+  build:
+    name: Build
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install Carthage
+        run: brew install carthage
+
+      - name: Cache Carthage builds
+        uses: actions/cache@v4
+        with:
+          path: Carthage/Build
+          key: carthage-${{ runner.os }}-${{ hashFiles('Cartfile.resolved') }}
+
+      # bootstrap uses the versions pinned in Cartfile.resolved, so CI builds what is committed
+      - name: Build PlayTools
+        run: carthage bootstrap --use-xcframeworks --cache-builds
+
+      - name: Show Carthage errors
+        if: failure()
+        run: |
+          for log in "${TMPDIR:-/tmp}"/carthage-xcodebuild.*.log; do
+            echo "== $log"
+            grep -E 'error:|\*\* .* FAILED \*\*' "$log" | head -60 || true
+            tail -40 "$log"
+          done
+
+      # FASTLANE=1 skips the Xcode build phases that run SwiftLint and Carthage again.
+      # The fork has no Developer ID, so everything is signed ad hoc ("-").
+      - name: Build PlayCover
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project PlayCover.xcodeproj \
+            -scheme PlayCover \
+            -configuration Debug \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath build \
+            FASTLANE=1 \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- \
+            EXPANDED_CODE_SIGN_IDENTITY_NAME=- \
+            DEVELOPMENT_TEAM= \
+            | tee build.log | grep -E '(error|warning: .*\.swift|BUILD (SUCCEEDED|FAILED))' || true
+          grep -q 'BUILD SUCCEEDED' build.log
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-log
+          path: build.log
+
+      # Zipped with ditto so the bundle's symlinks and permissions survive the upload
+      - name: Package app
+        run: ditto -c -k --keepParent build/Build/Products/Debug/PlayCover.app PlayCover-adhoc.zip
+
+      - name: Upload app
+        uses: actions/upload-artifact@v7
+        with:
+          name: PlayCover-adhoc
+          path: PlayCover-adhoc.zip
+          retention-days: 7
+
+  merge:
+    name: Merge
+    needs: [lint, build]
+    # Only PRs from branches in this repo (so only people with push access), not drafts,
+    # and not ones labelled "no-automerge"
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft &&
+      !contains(github.event.pull_request.labels.*.name, 'no-automerge')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # --match-head-commit refuses to merge if a newer, unchecked commit was pushed meanwhile
+      - name: Squash-merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh pr merge "$PR" \
+            --repo "$GITHUB_REPOSITORY" \
+            --squash \
+            --delete-branch \
+            --match-head-commit "$SHA"

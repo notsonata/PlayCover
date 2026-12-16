@@ -332,6 +332,7 @@ extension PlayApp {
 
     func deleteApp() {
         FileManager.default.delete(at: URL(fileURLWithPath: url.path))
+        InstallLocations.shared.forget(info.bundleIdentifier)
         AppsVM.shared.fetchApps()
     }
 
