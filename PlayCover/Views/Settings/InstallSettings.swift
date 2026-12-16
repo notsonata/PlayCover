@@ -19,6 +19,8 @@ class InstallPreferences: NSObject, ObservableObject {
     @AppStorage("ShowAppStorePopup") var showAppStorePopup = true
 
     @AppStorage("AskInstallLocation") var askInstallLocation = true
+
+    @AppStorage("StoreDataWithApp") var storeDataWithApp = true
 }
 
 struct InstallSettings: View {
@@ -48,6 +50,10 @@ struct InstallSettings: View {
                                      value: "Ask where to install new apps",
                                      comment: ""),
                    isOn: $installPreferences.askInstallLocation)
+            Toggle(NSLocalizedString("preferences.toggle.storeDataWithApp",
+                                     value: "Store game data on the same drive as the app",
+                                     comment: ""),
+                   isOn: $installPreferences.storeDataWithApp)
             Spacer()
                 .frame(height: 20)
             Toggle("preferences.toggle.showInstallPopup", isOn: $installPreferences.showInstallPopup)
@@ -66,6 +72,6 @@ struct InstallSettings: View {
             }.disabled(installPreferences.showInstallPopup)
         }
         .padding(20)
-        .frame(width: 600, height: 240)
+        .frame(width: 600, height: 260)
     }
 }

@@ -83,4 +83,15 @@ extension PlayApp {
     static func removeAlias(named name: String) {
         FileManager.default.delete(at: aliasDirectory.appendingPathComponent(name).appendingPathExtension("app"))
     }
+
+    /// The first launch creates the app's container. Move it to the app's drive once the app quits.
+    func moveDataToDriveIfNeeded() {
+        guard moveDataAfterExit else { return }
+        moveDataAfterExit = false
+        do {
+            _ = try AppDataVolumes.shared.prepare(self)
+        } catch {
+            Log.shared.error(error)
+        }
+    }
 }

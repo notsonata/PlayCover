@@ -349,7 +349,7 @@
 // Install location
 "installLocation.title" = "Where do you want to install %@?";
 "installLocation.thisApp" = "this app";
-"installLocation.message" = "Apps on an external drive stay in your library while the drive is disconnected, but can't be opened until you connect it again. Game data downloaded by the app is still stored on this Mac.";
+"installLocation.message" = "Apps on an external drive stay in your library while the drive is disconnected, but can't be opened until you connect it again. On APFS drives, game data is stored on the same drive after the first launch.";
 "installLocation.default" = "PlayCover Folder";
 "installLocation.lastOnVolume" = "%@ on “%@”";
 "installLocation.choose" = "Choose Folder…";
@@ -374,3 +374,7 @@
 "unavailableApp.forget.title" = "Remove %@ from your library?";
 "unavailableApp.forget.message" = "The app stays on the drive. To add it back, install it again.";
 "unavailableApp.forget.confirm" = "Remove";
+"preferences.toggle.storeDataWithApp" = "Store game data on the same drive as the app";
+"dataVolume.error.missing" = "The data for %@ is on the volume “%@”, which isn't connected. Connect the drive and try again.";
+"dataVolume.error.notAPFS" = "Game data can only be stored on APFS drives.";
+"dataVolume.error.command" = "Couldn't set up the game's data volume: %@";
