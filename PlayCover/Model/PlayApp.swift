@@ -101,6 +101,7 @@ class PlayApp: BaseApp {
             // Mount the drive volume holding the app's data, so it never starts with an empty
             // data folder on this Mac
             moveDataAfterExit = try AppDataVolumes.shared.prepare(self) == .containerNotCreated
+            NestedDataPathFix.apply(container: container.containerUrl)
 
             if try !PlayTools.isInstalled() {
                 Log.shared.error("PlayTools are not installed! Please move PlayCover.app into Applications!")
@@ -196,6 +197,7 @@ extension PlayApp {
                     // Things that are run after the app is closed
                     self.lockKeyCover()
                     self.moveDataToDriveIfNeeded()
+                    NestedDataPathFix.apply(container: self.container.containerUrl)
                 }
             }
         )

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F2B8355C6573EDA350E31113 /* NestedDataPathFix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4771AD78935F8C12AFF9301E /* NestedDataPathFix.swift */; };
 		A199D725C364B5E9DC1927DB /* AppDataVolumes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52062E9E124F32CDE2F32344 /* AppDataVolumes.swift */; };
 		ADF21AD89427E08AD7721640 /* UnavailableAppView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE90788A11A6C8D5EA03CA66 /* UnavailableAppView.swift */; };
 		C44972325EC1F18DBF230BA1 /* InstallLocationPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 180E71EAE67F139D7F7A7438 /* InstallLocationPicker.swift */; };
@@ -102,6 +103,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		4771AD78935F8C12AFF9301E /* NestedDataPathFix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NestedDataPathFix.swift; sourceTree = "<group>"; };
 		52062E9E124F32CDE2F32344 /* AppDataVolumes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDataVolumes.swift; sourceTree = "<group>"; };
 		AE90788A11A6C8D5EA03CA66 /* UnavailableAppView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnavailableAppView.swift; sourceTree = "<group>"; };
 		180E71EAE67F139D7F7A7438 /* InstallLocationPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallLocationPicker.swift; sourceTree = "<group>"; };
@@ -350,6 +352,7 @@
 				342787542E787EB9003A3C2F /* Keymapping.swift */,
 				B429B2632DC204F1001FF7D9 /* VersionCheck.swift */,
 				92ECD8A4274E763700DB7AC6 /* IPA.swift */,
+				4771AD78935F8C12AFF9301E /* NestedDataPathFix.swift */,
 				92EE06DD274EC09F002C907B /* Entitlements.swift */,
 				5314D1ED26C402EC00A0A727 /* Shell.swift */,
 				92B4D38E2737CF3D0001D7BB /* PlayTools.swift */,
@@ -661,6 +664,7 @@
 				B6825C3528F3D23600E3015A /* InstallSettings.swift in Sources */,
 				92EE06DE274EC09F002C907B /* Entitlements.swift in Sources */,
 				92ECD8A5274E763700DB7AC6 /* IPA.swift in Sources */,
+				F2B8355C6573EDA350E31113 /* NestedDataPathFix.swift in Sources */,
 				365AFB0828847B75008B3542 /* Sparkle.swift in Sources */,
 				92B4D38F2737CF3D0001D7BB /* PlayTools.swift in Sources */,
 				3665EF8928832400007CF915 /* PlayCoverSettingsView.swift in Sources */,
