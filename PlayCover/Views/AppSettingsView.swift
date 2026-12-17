@@ -172,26 +172,14 @@ struct KeymappingView: View {
                     Spacer()
                 }
                 HStack {
-                    Text(NSLocalizedString("settings.picker.cursorPeekKey",
-                                           value: "Show pointer while holding", comment: ""))
+                    Text(NSLocalizedString("settings.pointerInEditor",
+                                           value: "Pointer settings (Option, show while holding a key, show "
+                                            + "automatically) are in the game's keymap editor: press ⌘K.",
+                                           comment: ""))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                     Spacer()
-                    Picker("", selection: $settings.settings.cursorPeekKey) {
-                        Text(NSLocalizedString("settings.cursorPeek.command", value: "Command", comment: ""))
-                            .tag("command")
-                        Text(NSLocalizedString("settings.cursorPeek.control", value: "Control", comment: ""))
-                            .tag("control")
-                        Text(NSLocalizedString("settings.cursorPeek.shift", value: "Shift", comment: ""))
-                            .tag("shift")
-                        Text(NSLocalizedString("settings.cursorPeek.off", value: "Off", comment: ""))
-                            .tag("off")
-                    }
-                    .frame(width: 150)
-                    .disabled(!settings.settings.keymapping)
                 }
-                .help(NSLocalizedString("settings.picker.cursorPeekKey.help",
-                                        value: "While the pointer is hidden for camera control, holding this key "
-                                            + "shows it so you can click something. Letting go hides it again.",
-                                        comment: ""))
                 HStack {
                     Text(String(
                         format: NSLocalizedString("settings.slider.mouseSensitivity", comment: ""),
