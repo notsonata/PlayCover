@@ -49,6 +49,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # Full history: the build number is the commit count
+          fetch-depth: 0
 
       - name: Show Xcode version
         run: xcodebuild -version
@@ -93,6 +96,9 @@ jobs:
             CODE_SIGN_IDENTITY=- \
             EXPANDED_CODE_SIGN_IDENTITY_NAME=- \
             DEVELOPMENT_TEAM= \
+            CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" \
+            FORK_COMMIT="$(git rev-parse --short HEAD)" \
+            PLAYTOOLS_COMMIT="$(awk '/PlayTools/ {print substr($3, 2, 7)}' Cartfile.resolved)" \
             ENABLE_HARDENED_RUNTIME=NO \
             | tee build.log | grep -E '(error|warning: .*\.swift|BUILD (SUCCEEDED|FAILED))' || true
           grep -q 'BUILD SUCCEEDED' build.log
