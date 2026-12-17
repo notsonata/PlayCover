@@ -16,6 +16,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         UpdateScheme.checkForUpdate()
+        // Screen Recording for keymap auto-switching and editor snapshots, asked once for every game
+        GameScreenCapture.shared.start()
 
         UserDefaults.standard.register(
             defaults: ["NSApplicationCrashOnExceptions": true]
