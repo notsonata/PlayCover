@@ -13,22 +13,32 @@ struct KeyModelTransform: Codable {
     var yCoord: CGFloat
 }
 
+/// A button's behavior (tap, toggle, turbo, swipe...). PlayTools acts on it; PlayCover only keeps it
+/// when importing and exporting keymaps, so the kind stays a plain string.
+struct ButtonBehaviorModel: Codable {
+    var kind: String
+    var direction: Int?
+}
+
 struct ButtonModel: Codable {
     var keyCode: Int
     var keyName: String
     var transform: KeyModelTransform
+    var behavior: ButtonBehaviorModel?
 
-    init(keyCode: Int, keyName: String, transform: KeyModelTransform) {
+    init(keyCode: Int, keyName: String, transform: KeyModelTransform, behavior: ButtonBehaviorModel? = nil) {
         self.keyCode = keyCode
         self.keyName = keyName.isEmpty ? KeyCodeNames.keyCodes[keyCode] ?? "Btn" : keyName
         self.transform = transform
+        self.behavior = behavior
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(keyCode: try container.decode(Int.self, forKey: .keyCode),
                   keyName: try container.decodeIfPresent(String.self, forKey: .keyName) ?? "",
-                  transform: try container.decode(KeyModelTransform.self, forKey: .transform))
+                  transform: try container.decode(KeyModelTransform.self, forKey: .transform),
+                  behavior: try container.decodeIfPresent(ButtonBehaviorModel.self, forKey: .behavior))
     }
 }
 
