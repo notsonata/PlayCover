@@ -381,3 +381,9 @@
 "dataVolume.error.fullDiskAccess" = "PlayCover needs Full Disk Access to move a game's data to its drive. Turn on PlayCover in System Settings > Privacy & Security > Full Disk Access, then quit and reopen PlayCover.";
 "dataVolume.fullDiskAccess.title" = "Allow Full Disk Access";
 "dataVolume.fullDiskAccess.open" = "Open System Settings";
+"settings.picker.cursorPeekKey" = "Show pointer while holding";
+"settings.picker.cursorPeekKey.help" = "While the pointer is hidden for camera control, holding this key shows it so you can click something. Letting go hides it again.";
+"settings.cursorPeek.command" = "Command";
+"settings.cursorPeek.control" = "Control";
+"settings.cursorPeek.shift" = "Shift";
+"settings.cursorPeek.off" = "Off";

@@ -50,6 +50,8 @@ struct AppSettingsData: Codable {
     var disableBuiltinMouse = false
     /// Whether the Unreal Engine default for disableBuiltinMouse has been applied once
     var checkedUnrealMouseDefault = false
+    /// Key that shows the pointer while held: command, control, shift or off
+    var cursorPeekKey = "command"
     var resizableAspectRatioType = 0
     var resizableAspectRatioWidth = 0
     var resizableAspectRatioHeight = 0
@@ -96,6 +98,7 @@ struct AppSettingsData: Codable {
         disableBuiltinMouse = try container.decodeIfPresent(Bool.self, forKey: .disableBuiltinMouse) ?? false
         checkedUnrealMouseDefault = try container.decodeIfPresent(Bool.self,
                                                                   forKey: .checkedUnrealMouseDefault) ?? false
+        cursorPeekKey = try container.decodeIfPresent(String.self, forKey: .cursorPeekKey) ?? "command"
         resizableAspectRatioType = try container.decodeIfPresent(Int.self, forKey: .resizableAspectRatioType) ?? 0
         resizableAspectRatioWidth = try container.decodeIfPresent(Int.self, forKey: .resizableAspectRatioWidth) ?? 0
         resizableAspectRatioHeight = try container.decodeIfPresent(Int.self, forKey: .resizableAspectRatioHeight) ?? 0
