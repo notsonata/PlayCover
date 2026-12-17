@@ -72,6 +72,10 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>PCForkCommit</key>
+	<string>$(FORK_COMMIT)</string>
+	<key>PCPlayToolsCommit</key>
+	<string>$(PLAYTOOLS_COMMIT)</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>

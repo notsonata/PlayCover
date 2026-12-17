@@ -77,6 +77,9 @@ struct MainView: View {
                         }
                     }
                     .frame(minWidth: 150)
+                    .safeAreaInset(edge: .bottom) {
+                        VersionFooter()
+                    }
                     .toolbar {
                         ToolbarItem { // Sits on the left by default
                             Button {
