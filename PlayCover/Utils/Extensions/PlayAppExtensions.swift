@@ -84,6 +84,12 @@ extension PlayApp {
         FileManager.default.delete(at: aliasDirectory.appendingPathComponent(name).appendingPathExtension("app"))
     }
 
+    /// Run after the app quits. Its first launch creates the container, so fixes that need it happen here.
+    func runAfterExitTasks() {
+        NestedDataPathFix.apply(container: container.containerUrl)
+        moveDataToDriveIfNeeded()
+    }
+
     /// The first launch creates the app's container. Move it to the app's drive once the app quits.
     func moveDataToDriveIfNeeded() {
         guard moveDataAfterExit else { return }

@@ -626,6 +626,7 @@ struct MiscView: View {
     @AppStorage("settings.openLLDBWithTerminal") private var openLLDBWithTerminal = false
     @AppStorage("settings.customPluginsWarningShown") private var hasShownCustomPluginWarning = false
     @State var showPopover = false
+    @State private var showHUDSettings = false
     @State private var userDylibs: [URL] = []
     @State private var showCustomPluginWarning = false
     var app: PlayApp
@@ -712,6 +713,14 @@ struct MiscView: View {
                         Toggle("settings.toggle.hud", isOn: $settings.settings.metalHUD)
                             .disabled(!isVenturaGreater())
                             .help(!isVenturaGreater() ? "settings.unavailable.hud" : "")
+                        Button(NSLocalizedString("metalHUD.customize", value: "Customize…", comment: "")) {
+                            showHUDSettings = true
+                        }
+                        .disabled(!settings.settings.metalHUD)
+                        .popover(isPresented: $showHUDSettings, arrowEdge: .bottom) {
+                            MetalHUDSettingsView(config: $settings.settings.metalHUDConfig,
+                                                 isPresented: $showHUDSettings)
+                        }
                         Spacer()
                         HStack {
                             Text("settings.text.debugger")

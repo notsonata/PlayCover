@@ -37,6 +37,7 @@ struct AppSettingsData: Codable {
             }
         }
     }
+    var metalHUDConfig = MetalHUDConfig()
     var windowFixMethod = 0
     var injectIntrospection = false
     var rootWorkDir = true
@@ -47,6 +48,8 @@ struct AppSettingsData: Codable {
     var checkMicPermissionSync = false
     var limitMotionUpdateFrequency = false
     var disableBuiltinMouse = false
+    /// Whether the Unreal Engine default for disableBuiltinMouse has been applied once
+    var checkedUnrealMouseDefault = false
     var resizableAspectRatioType = 0
     var resizableAspectRatioWidth = 0
     var resizableAspectRatioHeight = 0
@@ -78,6 +81,8 @@ struct AppSettingsData: Codable {
         playChainDebugging = try container.decodeIfPresent(Bool.self, forKey: .playChainDebugging) ?? false
         inverseScreenValues = try container.decodeIfPresent(Bool.self, forKey: .inverseScreenValues) ?? false
         metalHUD = try container.decodeIfPresent(Bool.self, forKey: .metalHUD) ?? false
+        metalHUDConfig = try container.decodeIfPresent(MetalHUDConfig.self, forKey: .metalHUDConfig)
+            ?? MetalHUDConfig()
         windowFixMethod = try container.decodeIfPresent(Int.self, forKey: .windowFixMethod) ?? 0
         injectIntrospection = try container.decodeIfPresent(Bool.self, forKey: .injectIntrospection) ?? false
         rootWorkDir = try container.decodeIfPresent(Bool.self, forKey: .rootWorkDir) ?? true
@@ -89,6 +94,8 @@ struct AppSettingsData: Codable {
         limitMotionUpdateFrequency = try container.decodeIfPresent(Bool.self,
                                                                    forKey: .limitMotionUpdateFrequency) ?? false
         disableBuiltinMouse = try container.decodeIfPresent(Bool.self, forKey: .disableBuiltinMouse) ?? false
+        checkedUnrealMouseDefault = try container.decodeIfPresent(Bool.self,
+                                                                  forKey: .checkedUnrealMouseDefault) ?? false
         resizableAspectRatioType = try container.decodeIfPresent(Int.self, forKey: .resizableAspectRatioType) ?? 0
         resizableAspectRatioWidth = try container.decodeIfPresent(Int.self, forKey: .resizableAspectRatioWidth) ?? 0
         resizableAspectRatioHeight = try container.decodeIfPresent(Int.self, forKey: .resizableAspectRatioHeight) ?? 0
@@ -129,9 +136,7 @@ class AppSettings {
         self.info = info
         settingsUrl = AppSettings.appSettingsDir.appendingPathComponent(info.bundleIdentifier)
                                                 .appendingPathExtension("plist")
-        var defaults = AppSettingsData()
-        defaults.bundleIdentifier = info.bundleIdentifier
-        settings = defaults
+        settings = AppSettings.defaults(for: info)
         if !decode() {
             preserveUnreadableSettingsIfPresent()
             encode()
@@ -139,6 +144,16 @@ class AppSettings {
 
         if settings.bundleIdentifier != info.bundleIdentifier {
             settings.bundleIdentifier = info.bundleIdentifier
+        }
+
+        // Games installed before the Unreal Engine default existed get it once
+        if !settings.checkedUnrealMouseDefault {
+            var updated = settings
+            if AppSettings.isUnrealEngine(info.url.deletingLastPathComponent()) {
+                updated.disableBuiltinMouse = true
+            }
+            updated.checkedUnrealMouseDefault = true
+            settings = updated
         }
     }
 
@@ -166,9 +181,25 @@ class AppSettings {
     }
 
     public func reset() {
+        settings = AppSettings.defaults(for: info)
+    }
+
+    static func defaults(for info: AppInfo) -> AppSettingsData {
         var defaults = AppSettingsData()
         defaults.bundleIdentifier = info.bundleIdentifier
-        settings = defaults
+        // Unreal Engine games read the mouse themselves through GameController. With PlayCover's
+        // touch emulation on too, every click arrives twice, so buttons need several clicks or
+        // don't respond at all (PlayCover/PlayCover#2314).
+        defaults.disableBuiltinMouse = isUnrealEngine(info.url.deletingLastPathComponent())
+        defaults.checkedUnrealMouseDefault = true
+        return defaults
+    }
+
+    /// Same check PlayTools uses: Unreal Engine apps ship a command line file in the bundle
+    static func isUnrealEngine(_ appURL: URL) -> Bool {
+        ["ue4commandline.txt", "uecommandline.txt"].contains { name in
+            FileManager.default.fileExists(atPath: appURL.appendingPathComponent(name).path)
+        }
     }
 
     @discardableResult
