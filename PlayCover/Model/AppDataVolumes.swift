@@ -126,17 +126,20 @@ final class AppDataVolumes {
         }
     }
 
-    /// Mounts every known data volume whose drive is connected. Called when a drive mounts,
-    /// because macOS mounts the volumes under /Volumes first.
+    /// Called when a drive mounts. macOS mounts data volumes under /Volumes, where they'd show up
+    /// in Finder and could be written to: take them down again. They're mounted in place when the
+    /// game launches, which may ask for a password, so plugging in a drive never does.
     func remountAll() {
         for entry in synchronized({ Array(storage.values) }) {
             let container = AppContainer(bundleId: entry.bundleIdentifier).containerUrl
-            guard FileManager.default.fileExists(atPath: container.path),
-                  volumeInfo(entry.volumeUUID) != nil else { continue }
+            guard let info = volumeInfo(entry.volumeUUID) else { continue }
+            let mountPoint = info["MountPoint"] as? String ?? ""
+            let dataPath = container.appendingPathComponent("Data").path
+            guard !mountPoint.isEmpty, !samePath(mountPoint, dataPath) else { continue }
             do {
-                try mount(entry, appName: entry.bundleIdentifier, container: container)
+                try run("/usr/sbin/diskutil", ["unmount", entry.volumeUUID])
             } catch {
-                Log.shared.log("Couldn't mount data volume for \(entry.bundleIdentifier): \(error)")
+                Log.shared.log("Couldn't unmount data volume for \(entry.bundleIdentifier): \(error)")
             }
         }
     }
@@ -172,7 +175,16 @@ final class AppDataVolumes {
         }
 
         try prepareMountPoint(dataURL)
-        try diskutil(["mount", "-mountOptions", "nobrowse", "-mountPoint", dataURL.path, entry.volumeUUID])
+        do {
+            try run("/usr/sbin/diskutil",
+                    ["mount", "-mountOptions", "nobrowse", "-mountPoint", dataURL.path, entry.volumeUUID])
+        } catch {
+            // macOS's disk service may refuse to mount inside another app's container, which macOS
+            // protects. Mounting the volume directly works, but needs an administrator password.
+            guard let device = info["DeviceIdentifier"] as? String, !device.isEmpty else { throw error }
+            Log.shared.log("diskutil couldn't mount \(entry.volumeName): \(error). Mounting it directly.")
+            try runAsAdmin("/sbin/mount_apfs", ["-o", "nobrowse", "/dev/\(device)", dataURL.path])
+        }
         try ensureWritable(dataURL)
     }
 
