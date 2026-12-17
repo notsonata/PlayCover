@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		12C00E877A864FA6F5DE61AB /* MetalHUDSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA4ADEE91A5F62FE39A44C2F /* MetalHUDSettingsView.swift */; };
+		4D35EBE7F88ADB16227C88B7 /* MetalHUDConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFFCD8157CFCFA53C079A496 /* MetalHUDConfig.swift */; };
 		F2B8355C6573EDA350E31113 /* NestedDataPathFix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4771AD78935F8C12AFF9301E /* NestedDataPathFix.swift */; };
 		A199D725C364B5E9DC1927DB /* AppDataVolumes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52062E9E124F32CDE2F32344 /* AppDataVolumes.swift */; };
 		ADF21AD89427E08AD7721640 /* UnavailableAppView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE90788A11A6C8D5EA03CA66 /* UnavailableAppView.swift */; };
@@ -103,6 +105,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		EA4ADEE91A5F62FE39A44C2F /* MetalHUDSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalHUDSettingsView.swift; sourceTree = "<group>"; };
+		BFFCD8157CFCFA53C079A496 /* MetalHUDConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalHUDConfig.swift; sourceTree = "<group>"; };
 		4771AD78935F8C12AFF9301E /* NestedDataPathFix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NestedDataPathFix.swift; sourceTree = "<group>"; };
 		52062E9E124F32CDE2F32344 /* AppDataVolumes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDataVolumes.swift; sourceTree = "<group>"; };
 		AE90788A11A6C8D5EA03CA66 /* UnavailableAppView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnavailableAppView.swift; sourceTree = "<group>"; };
@@ -262,6 +266,7 @@
 				6E66B0D428A0039D0099B907 /* ToastView.swift */,
 				365AFB0728847B75008B3542 /* Sparkle.swift */,
 				6ED6ACA328A949A30040D234 /* AppSettingsView.swift */,
+				EA4ADEE91A5F62FE39A44C2F /* MetalHUDSettingsView.swift */,
 				B67C1A102AE8091F00F396CC /* StoreInfoAppView.swift */,
 				6E250970297F5281004D754C /* SigningSetupView.swift */,
 				6E66B0CF289F562A0099B907 /* Sidebar Views */,
@@ -304,6 +309,7 @@
 				923421F6275F40300030CD7D /* AppContainer.swift */,
 				92B944ECF9A79F681EC470EA /* InstallLocations.swift */,
 				52062E9E124F32CDE2F32344 /* AppDataVolumes.swift */,
+				BFFCD8157CFCFA53C079A496 /* MetalHUDConfig.swift */,
 				92ECD8AD274E787200DB7AC6 /* AppInfo.swift */,
 				9286D295273A7E4200958DD3 /* AppSettings.swift */,
 				B1419FB528BA82EE000CB69F /* DiscordActivity.swift */,
@@ -684,6 +690,7 @@
 				B1084E1F28AA80F400E399FA /* AppSettingsVM.swift in Sources */,
 				6E7CA16728B4EEAE00216CD8 /* KeymapData.swift in Sources */,
 				6ED6ACA428A949A30040D234 /* AppSettingsView.swift in Sources */,
+				12C00E877A864FA6F5DE61AB /* MetalHUDSettingsView.swift in Sources */,
 				92EE06DA274EB009002C907B /* PlayApp.swift in Sources */,
 				B429B2642DC204FA001FF7D9 /* VersionCheck.swift in Sources */,
 				53F50C4926E3CA42007AD2D3 /* AppLibraryView.swift in Sources */,
@@ -735,6 +742,7 @@
 				923421F7275F40300030CD7D /* AppContainer.swift in Sources */,
 				8B442BB31B3CE09104507133 /* InstallLocations.swift in Sources */,
 				A199D725C364B5E9DC1927DB /* AppDataVolumes.swift in Sources */,
+				4D35EBE7F88ADB16227C88B7 /* MetalHUDConfig.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

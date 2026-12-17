@@ -167,6 +167,7 @@ extension PlayApp {
 
     func runAppExec() {
         let config = NSWorkspace.OpenConfiguration()
+        if settings.settings.metalHUD { config.environment = settings.settings.metalHUDConfig.environment }
 
         // Prevent propagating debugging-related variables to child process
         for (key, _) in ProcessInfo.processInfo.environment where key.hasPrefix("DYLD_") {
@@ -196,8 +197,7 @@ extension PlayApp {
                     }
                     // Things that are run after the app is closed
                     self.lockKeyCover()
-                    self.moveDataToDriveIfNeeded()
-                    NestedDataPathFix.apply(container: self.container.containerUrl)
+                    self.runAfterExitTasks()
                 }
             }
         )
