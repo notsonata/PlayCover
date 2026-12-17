@@ -87,16 +87,20 @@ struct JoystickModel: Codable {
 struct MouseAreaModel: Codable {
     var keyName: String
     var transform: KeyModelTransform
+    /// Camera's own mouse sensitivity (1 to 100), set in the keymap editor. Missing uses the game setting.
+    var sensitivity: CGFloat?
 
-    init(keyName: String, transform: KeyModelTransform) {
+    init(keyName: String, transform: KeyModelTransform, sensitivity: CGFloat? = nil) {
         self.keyName = keyName
         self.transform = transform
+        self.sensitivity = sensitivity
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(keyName: try container.decodeIfPresent(String.self, forKey: .keyName) ?? "Mouse",
-                  transform: try container.decode(KeyModelTransform.self, forKey: .transform))
+                  transform: try container.decode(KeyModelTransform.self, forKey: .transform),
+                  sensitivity: try container.decodeIfPresent(CGFloat.self, forKey: .sensitivity))
     }
 }
 
