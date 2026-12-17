@@ -20,17 +20,26 @@ struct ButtonBehaviorModel: Codable {
     var direction: Int?
 }
 
+/// How PlayTools shows an element: as a label in the editor, and while playing
+struct ElementDisplayModel: Codable {
+    var label: Bool?
+    var inGame: Bool?
+}
+
 struct ButtonModel: Codable {
     var keyCode: Int
     var keyName: String
     var transform: KeyModelTransform
     var behavior: ButtonBehaviorModel?
+    var display: ElementDisplayModel?
 
-    init(keyCode: Int, keyName: String, transform: KeyModelTransform, behavior: ButtonBehaviorModel? = nil) {
+    init(keyCode: Int, keyName: String, transform: KeyModelTransform, behavior: ButtonBehaviorModel? = nil,
+         display: ElementDisplayModel? = nil) {
         self.keyCode = keyCode
         self.keyName = keyName.isEmpty ? KeyCodeNames.keyCodes[keyCode] ?? "Btn" : keyName
         self.transform = transform
         self.behavior = behavior
+        self.display = display
     }
 
     init(from decoder: Decoder) throws {
@@ -38,7 +47,8 @@ struct ButtonModel: Codable {
         self.init(keyCode: try container.decode(Int.self, forKey: .keyCode),
                   keyName: try container.decodeIfPresent(String.self, forKey: .keyName) ?? "",
                   transform: try container.decode(KeyModelTransform.self, forKey: .transform),
-                  behavior: try container.decodeIfPresent(ButtonBehaviorModel.self, forKey: .behavior))
+                  behavior: try container.decodeIfPresent(ButtonBehaviorModel.self, forKey: .behavior),
+                  display: try container.decodeIfPresent(ElementDisplayModel.self, forKey: .display))
     }
 }
 
@@ -55,6 +65,7 @@ struct JoystickModel: Codable {
     var keyName: String
     var transform: KeyModelTransform
     var mode: JoystickMode
+    var display: ElementDisplayModel?
 
     init(upKeyCode: Int,
          rightKeyCode: Int,
@@ -62,7 +73,9 @@ struct JoystickModel: Codable {
          leftKeyCode: Int,
          keyName: String,
          transform: KeyModelTransform,
-         mode: JoystickMode) {
+         mode: JoystickMode,
+         display: ElementDisplayModel? = nil) {
+        self.display = display
         self.upKeyCode = upKeyCode
         self.rightKeyCode = rightKeyCode
         self.downKeyCode = downKeyCode
@@ -80,7 +93,8 @@ struct JoystickModel: Codable {
                   leftKeyCode: try container.decode(Int.self, forKey: .leftKeyCode),
                   keyName: try container.decodeIfPresent(String.self, forKey: .keyName) ?? "Keyboard",
                   transform: try container.decode(KeyModelTransform.self, forKey: .transform),
-                  mode: try container.decodeIfPresent(JoystickMode.self, forKey: .mode) ?? .FIXED)
+                  mode: try container.decodeIfPresent(JoystickMode.self, forKey: .mode) ?? .FIXED,
+                  display: try container.decodeIfPresent(ElementDisplayModel.self, forKey: .display))
     }
 }
 
@@ -89,18 +103,22 @@ struct MouseAreaModel: Codable {
     var transform: KeyModelTransform
     /// Camera's own mouse sensitivity (1 to 100), set in the keymap editor. Missing uses the game setting.
     var sensitivity: CGFloat?
+    var display: ElementDisplayModel?
 
-    init(keyName: String, transform: KeyModelTransform, sensitivity: CGFloat? = nil) {
+    init(keyName: String, transform: KeyModelTransform, sensitivity: CGFloat? = nil,
+         display: ElementDisplayModel? = nil) {
         self.keyName = keyName
         self.transform = transform
         self.sensitivity = sensitivity
+        self.display = display
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(keyName: try container.decodeIfPresent(String.self, forKey: .keyName) ?? "Mouse",
                   transform: try container.decode(KeyModelTransform.self, forKey: .transform),
-                  sensitivity: try container.decodeIfPresent(CGFloat.self, forKey: .sensitivity))
+                  sensitivity: try container.decodeIfPresent(CGFloat.self, forKey: .sensitivity),
+                  display: try container.decodeIfPresent(ElementDisplayModel.self, forKey: .display))
     }
 }
 
