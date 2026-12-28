@@ -202,6 +202,7 @@ struct GraphicsView: View {
     @State var customWidth = 1920
     @State var customHeight = 1080
     @State var showResolutionWarning = false
+    @State private var isUnrealEngine = false
     @AppStorage("settings.settings.inverseScreenValues") private var inverseScreenValues = false
     @AppStorage("settings.settings.disableTimeout") private var disableTimeout = false
     @AppStorage("settings.toggle.hideTitleBar") private var hideTitleBar = false
@@ -411,10 +412,41 @@ struct GraphicsView: View {
                     Toggle("settings.toggle.floatingWindow", isOn: $settings.settings.floatingWindow)
                     Spacer()
                 }
+                if isUnrealEngine {
+                    Divider()
+                    HStack {
+                        Text("settings.picker.unrealRenderHeight")
+                        Spacer()
+                        Picker("", selection: $settings.settings.unrealRenderHeight) {
+                            Text("settings.picker.unrealDefault").tag(0)
+                            Text("1080p").tag(1080)
+                            Text("1440p").tag(1440)
+                            Text("4K").tag(2160)
+                        }
+                        .frame(width: 250, alignment: .leading)
+                    }
+                    HStack {
+                        Text("settings.picker.unrealFrameRateLimit")
+                        Spacer()
+                        Picker("", selection: $settings.settings.unrealFrameRateLimit) {
+                            Text("settings.picker.unrealDefault").tag(0)
+                            Text("settings.picker.unrealFrameRateLimit.60").tag(60)
+                            Text("settings.picker.unrealFrameRateLimit.120").tag(120)
+                        }
+                        .frame(width: 250, alignment: .leading)
+                    }
+                    HStack {
+                        Text("settings.text.unrealConfig.help")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                        Spacer()
+                    }
+                }
                 Spacer()
             }
             .padding()
             .onAppear {
+                isUnrealEngine = AppSettings.isUnrealEngine(settings.info.url.deletingLastPathComponent())
                 customWidth = settings.settings.windowWidth
                 customHeight = settings.settings.windowHeight
                 customScaler = settings.settings.customScaler
@@ -603,6 +635,19 @@ struct BypassesView: View {
                 HStack {
                     Toggle("settings.toggle.blockSleepSpamming", isOn: $settings.settings.blockSleepSpamming)
                         .help("settings.toggle.blockSleepSpamming.help")
+                    Spacer()
+                }
+                Spacer()
+                HStack {
+                    Toggle("settings.toggle.reportAvailableMemory", isOn: $settings.settings.reportAvailableMemory)
+                        .help("settings.toggle.reportAvailableMemory.help")
+                    Spacer()
+                }
+                Spacer()
+                HStack {
+                    Toggle("settings.toggle.raiseRenderThreadPriority",
+                           isOn: $settings.settings.raiseRenderThreadPriority)
+                        .help("settings.toggle.raiseRenderThreadPriority.help")
                     Spacer()
                 }
             }

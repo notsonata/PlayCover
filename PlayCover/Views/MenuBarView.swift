@@ -18,6 +18,9 @@ struct PlayCoverMenuView: Commands {
             Button("menubar.configSigning", systemImage: "signature") {
                 isSigningSetupShown = true
             }
+            Button("menubar.permissions", systemImage: "lock.shield") {
+                PermissionsSetup.shared.show()
+            }
         }
     }
 }

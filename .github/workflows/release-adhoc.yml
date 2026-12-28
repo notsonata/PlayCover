@@ -100,7 +100,10 @@ jobs:
       - name: Package
         run: |
           APP=build/Build/Products/Release/PlayCover.app
-          codesign --verify --deep --verbose=2 "$APP"
+          # Make the bundle id the app's designated requirement (an ad hoc one is the code hash), so macOS
+          # keeps Full Disk Access and Screen Recording across updates. Only the app: nested code keeps its own.
+          codesign -f -s - -r='designated => identifier "io.playcover.PlayCover"' --preserve-metadata=entitlements,flags "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
           ditto -c -k --keepParent "$APP" "PlayCover-${TAG}.zip"
 
           mkdir dmg

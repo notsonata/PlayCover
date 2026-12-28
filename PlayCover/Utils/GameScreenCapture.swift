@@ -22,31 +22,35 @@ final class GameScreenCapture {
     private static let requestName = Notification.Name("io.playcover.PlayTools.capture.request")
     private static let doneName = Notification.Name("io.playcover.PlayTools.capture.done")
     private static let requestAccessName = Notification.Name("io.playcover.PlayTools.capture.requestAccess")
-    private static let settingsURL = URL(
-        string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
 
     private let center = DistributedNotificationCenter.default()
     private var observers: [NSObjectProtocol] = []
     private var windows: [CGWindowID: AnyObject] = [:]
 
+    /// Capturing games needs ScreenCaptureKit's macOS 14 API: before that, Screen Recording can't help
+    static var isSupported: Bool {
+        if #available(macOS 14.0, *) { return true }
+        return false
+    }
+
     private var folder: URL {
         PlayTools.playCoverContainer.appendingPathComponent("Capture", isDirectory: true)
     }
 
-    /// Asks for Screen Recording right away, and starts answering games
+    /// Starts answering games. Screen Recording is only asked for from the permissions setup screen.
     func start() {
         guard observers.isEmpty else { return }
         // Pictures left from a previous run
         try? FileManager.default.removeItem(at: folder)
-        requestAccess(openSettings: false)
 
         observers.append(center.addObserver(forName: Self.pingName, object: nil, queue: .main) { [weak self] note in
-            guard let pid = note.object as? String, Int32(pid) != nil else { return }
-            self?.post(Self.pongName, "\(pid):\(CGPreflightScreenCaptureAccess() ? "allowed" : "denied")")
+            guard let ping = note.object as? String, Self.isPing(ping) else { return }
+            self?.post(Self.pongName, "\(ping):\(Self.status)")
         })
         observers.append(center.addObserver(forName: Self.requestAccessName, object: nil,
-                                            queue: .main) { [weak self] _ in
-            self?.requestAccess(openSettings: true)
+                                            queue: .main) { _ in
+            // The setup screen asks, rather than a prompt and System Settings opening on their own
+            PermissionsSetup.shared.show()
         })
         observers.append(center.addObserver(forName: Self.requestName, object: nil, queue: .main) { [weak self] note in
             guard let text = note.object as? String else { return }
@@ -54,17 +58,29 @@ final class GameScreenCapture {
         })
     }
 
-    private func requestAccess(openSettings: Bool) {
-        guard !CGPreflightScreenCaptureAccess() else { return }
+    /// "pid:ping" from PlayTools that numbers its pings, echoed back so it can tell which ping an
+    /// answer is for, or "pid" from older PlayTools, answered as before
+    private static func isPing(_ text: String) -> Bool {
+        let parts = text.split(separator: ":", omittingEmptySubsequences: false)
+        guard let pid = parts.first, Int32(pid) != nil else { return false }
+        return parts.count == 1 || (parts.count == 2 && Int(parts[1]) != nil)
+    }
+
+    /// What games are told: "unavailable" where PlayCover can't capture games at all
+    private static var status: String {
+        guard isSupported else { return "unavailable" }
+        return CGPreflightScreenCaptureAccess() ? "allowed" : "denied"
+    }
+
+    /// Shows the system prompt, if macOS still shows one. Called from the permissions setup screen.
+    func requestAccess() {
+        guard Self.isSupported, !CGPreflightScreenCaptureAccess() else { return }
         CGRequestScreenCaptureAccess()
         // Newer macOS versions show the prompt when ScreenCaptureKit is first used
         if #available(macOS 14.0, *) {
             Task {
                 _ = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
             }
-        }
-        if openSettings, let url = Self.settingsURL {
-            NSWorkspace.shared.open(url)
         }
     }
 

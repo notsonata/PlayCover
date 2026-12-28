@@ -57,6 +57,14 @@ struct AppSettingsData: Codable {
     var resizableAspectRatioHeight = 0
     var blockSleepSpamming = false
     var ignoreUnityKeyboardInitializationError = false
+    /// Answer os_proc_available_memory with the real headroom when the system reports 0
+    var reportAvailableMemory = false
+    /// Raise the QoS of Unreal and Unity render and worker threads
+    var raiseRenderThreadPriority = false
+    /// Unreal Engine render height in pixels written to the game's config at launch; 0 keeps the game default
+    var unrealRenderHeight = 0
+    /// Unreal Engine frame rate limit written to the game's config at launch; 0 keeps the game default
+    var unrealFrameRateLimit = 0
 
     init() {}
 
@@ -105,6 +113,31 @@ struct AppSettingsData: Codable {
         blockSleepSpamming = try container.decodeIfPresent(Bool.self, forKey: .blockSleepSpamming) ?? false
         ignoreUnityKeyboardInitializationError = try container.decodeIfPresent(
             Bool.self, forKey: .ignoreUnityKeyboardInitializationError) ?? false
+        reportAvailableMemory = try container.decodeIfPresent(Bool.self, forKey: .reportAvailableMemory) ?? false
+        raiseRenderThreadPriority = try container.decodeIfPresent(Bool.self,
+                                                                  forKey: .raiseRenderThreadPriority) ?? false
+        unrealRenderHeight = try container.decodeIfPresent(Int.self, forKey: .unrealRenderHeight) ?? 0
+        unrealFrameRateLimit = try container.decodeIfPresent(Int.self, forKey: .unrealFrameRateLimit) ?? 0
+    }
+
+    /// Unreal render size: the chosen height at the game window's aspect ratio
+    var unrealRenderSize: UnrealConfig.RenderSize? {
+        guard unrealRenderHeight > 0 else { return nil }
+        var aspectWidth = windowWidth
+        var aspectHeight = windowHeight
+        // Resizable windows keep their own aspect ratio, or follow the display when it is free
+        if resolution == 6 {
+            if resizableAspectRatioWidth > 0 && resizableAspectRatioHeight > 0 {
+                aspectWidth = resizableAspectRatioWidth
+                aspectHeight = resizableAspectRatioHeight
+            } else {
+                let screen = AppSettings.autoResolution()
+                aspectWidth = screen.width
+                aspectHeight = screen.height
+            }
+        }
+        return UnrealConfig.renderSize(height: unrealRenderHeight, aspectWidth: aspectWidth,
+                                       aspectHeight: aspectHeight)
     }
 }
 
@@ -169,6 +202,16 @@ class AppSettings {
             updatedSettings.windowHeight = resolution.height
         }
         settings = updatedSettings
+    }
+
+    /// Writes the Unreal render size and frame rate overrides into the game's data, or removes them.
+    /// Call after the data volume is mounted.
+    func applyUnrealConfig(container: URL) {
+        let bundle = info.url.deletingLastPathComponent()
+        guard AppSettings.isUnrealEngine(bundle) else { return }
+        UnrealConfig.applyBeforeLaunch(bundle: bundle, identifier: info.bundleIdentifier, container: container,
+                                       renderSize: settings.unrealRenderSize,
+                                       frameRate: settings.unrealFrameRateLimit)
     }
 
     static func autoResolution() -> (width: Int, height: Int) {
