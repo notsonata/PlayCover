@@ -155,22 +155,30 @@ struct KeymappingView: View {
         ScrollView {
             VStack {
                 HStack {
+                    Toggle("settings.toggle.nativeInput", isOn: $settings.settings.nativeInput)
+                        .help("settings.toggle.nativeInput.help")
+                    Spacer()
+                }
+                HStack {
                     Toggle("settings.toggle.km", isOn: $settings.settings.keymapping)
                         .help("settings.toggle.km.help")
                     Spacer()
                     Toggle("settings.toggle.autoKM", isOn: $settings.settings.noKMOnInput)
                         .help("settings.toggle.autoKM.help")
                 }
+                .disabled(settings.settings.nativeInput)
                 HStack {
                     Toggle("settings.toggle.enableScrollWheel", isOn: $settings.settings.enableScrollWheel)
                         .help("settings.toggle.enableScrollWheel.help")
                     Spacer()
                 }
+                .disabled(settings.settings.nativeInput)
                 HStack {
                     Toggle("settings.toggle.disableBuiltinMouse", isOn: $settings.settings.disableBuiltinMouse)
                         .help("settings.toggle.disableBuiltinMouse.help")
                     Spacer()
                 }
+                .disabled(settings.settings.nativeInput)
                 HStack {
                     Text(NSLocalizedString("settings.pointerInEditor",
                                            value: "Pointer settings (Option, show while holding a key, show "
@@ -187,7 +195,7 @@ struct KeymappingView: View {
                     Spacer()
                     Slider(value: $settings.settings.sensitivity, in: 0...100, label: { EmptyView() })
                         .frame(width: 250)
-                        .disabled(!settings.settings.keymapping)
+                        .disabled(!settings.settings.keymapping && !settings.settings.nativeInput)
                 }
                 Spacer()
             }

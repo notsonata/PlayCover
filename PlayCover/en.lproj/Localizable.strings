@@ -165,6 +165,8 @@
 "settings.toggle.autoKM.help" = "Automatically disable keymapping when text input is sensed";
 "settings.toggle.enableScrollWheel" = "Enable Scroll Wheel";
 "settings.toggle.enableScrollWheel.help" = "Enable scroll wheel in keymapping";
+"settings.toggle.nativeInput" = "Native Mouse and Keyboard";
+"settings.toggle.nativeInput.help" = "Send the real mouse and keyboard to the game instead of turning them into touches. Replaces keymapping. Press Option in the game to lock or free the pointer.";
 "settings.toggle.disableBuiltinMouse" = "Disable Built-in Mouse Support";
 "settings.toggle.disableBuiltinMouse.help" = "Disable the app’s built-in mouse support to avoid click conflicts.";
 
