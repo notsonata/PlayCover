@@ -46,10 +46,8 @@ struct KeyCoverUnlockingPrompt: View {
     }
 
     func unlock() {
-        if KeyCoverPassword.shared.validatePassword(password) {
-            // if Smart Unlock is enabled, store the masterKey
-            KeyCover.shared.keyCoverPlainTextKey = password
-        } else {
+        // if Smart Unlock is enabled, store the masterKey
+        guard KeyCover.shared.unlockWithPassword(password) else {
             passwordError = true
             return
         }

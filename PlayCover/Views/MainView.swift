@@ -15,6 +15,7 @@ struct MainView: View {
     @EnvironmentObject var integrity: AppIntegrity
 
     @ObservedObject var keyCoverObserved = KeyCoverObservable.shared
+    @ObservedObject var permissionsSetup = PermissionsSetup.shared
 
     @Binding public var isSigningSetupShown: Bool
 
@@ -179,6 +180,9 @@ struct MainView: View {
             }
             .sheet(isPresented: $keyCoverObserved.isKeyCoverUnlockingPromptShown) {
                 KeyCoverUnlockingPrompt()
+            }
+            .sheet(isPresented: $permissionsSetup.isShown) {
+                PermissionsSetupView()
             }
         }
         .frame(minWidth: 675, minHeight: 330)

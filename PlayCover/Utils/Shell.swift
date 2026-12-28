@@ -8,6 +8,11 @@ import Foundation
 class Shell: ObservableObject {
     @discardableResult
     static func run(print: Bool = true, _ binary: String, _ args: String...) throws -> String {
+        try run(print: print, binary, arguments: args)
+    }
+
+    @discardableResult
+    static func run(print: Bool = true, _ binary: String, arguments args: [String]) throws -> String {
         let process = Process()
         let pipe = Pipe()
 
@@ -77,13 +82,37 @@ class Shell: ObservableObject {
     }
 
     static func signAppWith(_ exec: URL, entitlements: URL) throws {
-        try run("/usr/bin/codesign", "-fs-", exec.deletingLastPathComponent().path,
-                "--deep", "--entitlements", entitlements.path)
+        let app = exec.deletingLastPathComponent()
+        try run("/usr/bin/codesign", arguments: ["-fs-"] + stableRequirementArguments(ofApp: app)
+                + [app.path, "--deep", "--entitlements", entitlements.path])
     }
 
     static func signApp(_ exec: URL) throws {
-        try run("/usr/bin/codesign", "-fs-", exec.deletingLastPathComponent().path,
-                "--deep", "--preserve-metadata=entitlements")
+        let app = exec.deletingLastPathComponent()
+        try run("/usr/bin/codesign", arguments: ["-fs-"] + stableRequirementArguments(ofApp: app)
+                + [app.path, "--deep", "--preserve-metadata=entitlements"])
+    }
+
+    // Adapted from Mulg (https://github.com/k-war-meltdown/Mulg), GPL-3.0
+    /// `codesign` arguments that make the bundle identifier the designated requirement of an ad hoc
+    /// signature. macOS keeps privacy permission answers per designated requirement; the default one
+    /// of an ad hoc signature is the exact code hash, so every re-sign made the game a new app.
+    /// With `--deep` the requirement applies to the outer bundle only. Empty when the identifier is
+    /// missing or has characters codesign could misread.
+    static func stableRequirementArguments(bundleIdentifier: String?) -> [String] {
+        guard let identifier = bundleIdentifier, !identifier.isEmpty,
+              identifier.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || ".-_".contains($0)) })
+        else { return [] }
+        // An -r argument that starts with "=" is requirement text, not a file path
+        return ["-r=designated => identifier \"\(identifier)\""]
+    }
+
+    static func stableRequirementArguments(ofApp app: URL) -> [String] {
+        let plist = app.appendingPathComponent("Info.plist")
+        guard let data = try? Data(contentsOf: plist),
+              let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        else { return [] }
+        return stableRequirementArguments(bundleIdentifier: info["CFBundleIdentifier"] as? String)
     }
 
     static func setMetalHUD(_ bundleID: String, enabled: Bool) throws {

@@ -43,20 +43,64 @@ public class IPA {
     }
 
     public func removeQuarantine(_ execUrl: URL) throws {
-        try Shell.run("/usr/bin/xattr", "-r", "-d", "com.apple.quarantine", execUrl.relativePath)
+        // -s acts on symbolic links themselves: following them fails on a dangling link and would
+        // clear quarantine on files outside the app
+        try Shell.run("/usr/bin/xattr", "-r", "-s", "-d", "com.apple.quarantine", execUrl.relativePath)
     }
 
+    /// unzip's messages for entries it left out, e.g. "skipping: x  unsupported compression method 99"
+    static func unzipSkippedEntries(_ output: String) -> Bool {
+        let markers = ["skipping:", "not extracted", "unsupported compression", "need pk compat", "bad crc"]
+        let text = output.lowercased()
+        return markers.contains { text.contains($0) }
+    }
+
+    /// Unpacks the IPA. unzip's exit status decides: 0 is success and 1 means warnings, which are
+    /// accepted unless unzip says it skipped entries.
     public func unzip() throws -> BaseApp {
-        if let workDir = tmpDir {
-            if try Shell.run("/usr/bin/unzip",
-                             "-oq", url.path, "-d", workDir.path) == "" {
-                return try Installer.fromIPA(detectingAppNameInFolder: workDir.appendingPathComponent("Payload"))
-            } else {
-                throw PlayCoverError.appCorrupted
-            }
-        } else {
+        guard let workDir = tmpDir else {
             throw PlayCoverError.appCorrupted
         }
+
+        let process = Process()
+        let pipe = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
+        process.arguments = ["-oq", url.path, "-d", workDir.path]
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        // Invalid UTF-8, e.g. in a file name, is replaced rather than losing the whole message
+        // swiftlint:disable:next optional_data_string_conversion
+        let output = String(decoding: try pipe.fileHandleForReading.readToEnd() ?? Data(), as: UTF8.self)
+        process.waitUntilExit()
+
+        // An IPA keeps its files' permissions: read-only files would make signing, quarantine
+        // removal and cleanup fail. Also after a failed unzip, so the temporary folder can be removed.
+        let madeWritable = Result(catching: {
+            try Shell.run(print: false, "/bin/chmod", "-R", "u+rwX", workDir.path)
+        })
+
+        switch process.terminationStatus {
+        case 0:
+            break
+        case 1 where IPA.unzipSkippedEntries(output):
+            // Status 1 also covers entries unzip skipped, which would install an incomplete app
+            Log.shared.log("unzip skipped files: \(output)", isError: true)
+            throw PlayCoverError.appCorrupted
+        case 1:
+            Log.shared.log("IPA unpacked with warnings: \(output)")
+        default:
+            Log.shared.log("unzip failed with status \(process.terminationStatus): \(output)", isError: true)
+            // Installer.returnErrorString turns "(disk full?)" into its own alert
+            if output.contains("(disk full?)") {
+                throw output
+            }
+            throw PlayCoverError.appCorrupted
+        }
+
+        _ = try madeWritable.get()
+
+        return try Installer.fromIPA(detectingAppNameInFolder: workDir.appendingPathComponent("Payload"))
     }
 
     func packIPABack(app: URL) throws -> URL {
@@ -67,7 +111,10 @@ public class IPA {
             .appendingEscapedPathComponent(name)
             .appendingPathExtension("ipa")
 
-        try Shell.run("/usr/bin/zip", "-r", newIpa.path, payload.path)
+        // ditto keeps "Payload/" at the archive root (zip -r stored the full temporary path) and
+        // replaces an older export instead of adding to it
+        try Shell.run("/usr/bin/ditto", "-c", "-k", "--norsrc", "--noextattr", "--keepParent",
+                      payload.path, newIpa.path)
 
         return newIpa
     }

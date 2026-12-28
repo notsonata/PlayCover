@@ -83,6 +83,7 @@ struct KeyCoverInitialSetupView: View {
                         }
                         Task(priority: .userInitiated) {
                             isEncrypting = true
+                            let previousOption = KeyCoverPreferences.shared.keyCoverEnabled
                             switch keyOption {
                             case .userProvidedPassword:
                                 KeyCoverPreferences.shared.keyCoverEnabled = .userProvidedPassword
@@ -91,7 +92,9 @@ struct KeyCoverInitialSetupView: View {
                             case .disabled:
                                 break
                             }
-                            KeyCoverPassword.shared.setKeyCoverPassword(keyCoverPassword)
+                            if !KeyCoverPassword.shared.setKeyCoverPassword(keyCoverPassword) {
+                                KeyCoverPreferences.shared.keyCoverEnabled = previousOption
+                            }
                             isEncrypting = false
                             isPresented = false
                         }
@@ -196,6 +199,7 @@ struct KeyCoverUpdatePasswordView: View {
                             return
                         }
                         Task(priority: .userInitiated) {
+                            let previousOption = KeyCoverPreferences.shared.keyCoverEnabled
                             switch keyOption {
                             case .userProvidedPassword:
                                 KeyCoverPreferences.shared.keyCoverEnabled = .userProvidedPassword
@@ -206,7 +210,9 @@ struct KeyCoverUpdatePasswordView: View {
                             }
                             isWorking = true
                             Task(priority: .userInitiated) {
-                                KeyCoverPassword.shared.setKeyCoverPassword(keyCoverPassword)
+                                if !KeyCoverPassword.shared.setKeyCoverPassword(keyCoverPassword) {
+                                    KeyCoverPreferences.shared.keyCoverEnabled = previousOption
+                                }
                             }
                             isWorking = false
                             isPresented = false
