@@ -11,6 +11,9 @@ struct AppSettingsData: Codable {
     var bundleIdentifier: String = ""
 
     var keymapping = true
+    /// The game gets the real mouse and keyboard instead of touches. Overrides keymapping and
+    /// disableBuiltinMouse, which stay as they were for when it's turned off again.
+    var nativeInput = false
     var sensitivity: Float = 50
 
     var disableTimeout = false
@@ -65,6 +68,7 @@ struct AppSettingsData: Codable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         bundleIdentifier = try container.decodeIfPresent(String.self, forKey: .bundleIdentifier) ?? ""
         keymapping = try container.decodeIfPresent(Bool.self, forKey: .keymapping) ?? true
+        nativeInput = try container.decodeIfPresent(Bool.self, forKey: .nativeInput) ?? false
         sensitivity = try container.decodeIfPresent(Float.self, forKey: .sensitivity) ?? 50
         disableTimeout = try container.decodeIfPresent(Bool.self, forKey: .disableTimeout) ?? false
         displayRotation = try container.decodeIfPresent(Int.self, forKey: .displayRotation) ?? 0
