@@ -204,12 +204,9 @@ class Installer {
                 return
             }
 
+            guard Macho.isMachOMagic(data) else { return }
             serialQueue.sync {
-                switch Array(data) {
-                case [202, 254, 186, 190]: resolved.append(url)
-                case [207, 250, 237, 254]: resolved.append(url)
-                default: return
-                }
+                resolved.append(url)
             }
         }
 

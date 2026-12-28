@@ -199,6 +199,12 @@
 "settings.noPlayTools" = "PlayTools is not installed in this app";
 "settings.highResolution" = "High resolution may cause crashing";
 "settings.picker.scaler" = "Resolution Scaler";
+"settings.picker.unrealRenderHeight" = "Render resolution:";
+"settings.picker.unrealFrameRateLimit" = "Frame rate limit:";
+"settings.picker.unrealDefault" = "Game Default";
+"settings.picker.unrealFrameRateLimit.60" = "60 FPS";
+"settings.picker.unrealFrameRateLimit.120" = "120 FPS";
+"settings.text.unrealConfig.help" = "Applied when the game launches. 120 FPS only helps on displays faster than 60 Hz.";
 
 "settings.tab.bypasses" = "Bypasses";
 "settings.toggle.jbBypass" = "Enable Jailbreak Bypass (Experimental)";
@@ -274,6 +280,10 @@
 "settings.toggle.limitMotionUpdateFrequency.help" = "Limit the frequency of motion sensor updates to avoid excessive CPU usage (often occurs in Unity games).";
 "settings.toggle.blockSleepSpamming" = "Prevent usleep call spamming";
 "settings.toggle.blockSleepSpamming.help" = "Prevent the app from spamming the usleep() syscall which may cause resource exhaustion";
+"settings.toggle.reportAvailableMemory" = "Report free memory to the game";
+"settings.toggle.reportAvailableMemory.help" = "iOS games on a Mac see 0 free memory. Reporting the real amount can stop some games quitting, but can change their graphics budgets";
+"settings.toggle.raiseRenderThreadPriority" = "Raise render thread priority";
+"settings.toggle.raiseRenderThreadPriority.help" = "Gives Unreal and Unity render threads higher priority. Can smooth frame times, but can also cause problems in some games";
 "settings.toggle.ignoreUnityKeyboardInitializationError" = "Ignore Unity keyboard initialization error";
 "settings.toggle.ignoreUnityKeyboardInitializationError.help" = "Prevent a crash caused by the assertion failure \"[KeyboardDelegate Initialize] called after creating keyboard\"";
 
@@ -378,12 +388,40 @@
 "dataVolume.error.missing" = "The data for %@ is on the volume “%@”, which isn't connected. Connect the drive and try again.";
 "dataVolume.error.notAPFS" = "Game data can only be stored on APFS drives.";
 "dataVolume.error.command" = "Couldn't set up the game's data volume: %@";
-"dataVolume.error.fullDiskAccess" = "PlayCover needs Full Disk Access to move a game's data to its drive. Turn on PlayCover in System Settings > Privacy & Security > Full Disk Access, then quit and reopen PlayCover.";
-"dataVolume.fullDiskAccess.title" = "Allow Full Disk Access";
-"dataVolume.fullDiskAccess.open" = "Open System Settings";
+"dataVolume.error.fullDiskAccessReadd" = "PlayCover needs Full Disk Access to keep a game's data on its drive, and macOS refused it. Turn PlayCover on in System Settings > Privacy & Security > Full Disk Access. If PlayCover is already listed and on, select it and remove it with the minus (−) button, then add /Applications/PlayCover.app again with the plus (+) button. Then quit and reopen PlayCover.";
+"dataVolume.error.restoreFailed" = "Moving the game's data to its drive failed, and PlayCover couldn't put the data back. Nothing was deleted: the game's data is in “%@” and on the new volume. %@";
+"dataVolume.error.passwordCancelled" = "The game's data volume wasn't mounted because the administrator password prompt was cancelled. Launch the game again and enter your password to continue.";
 "settings.picker.cursorPeekKey" = "Show pointer while holding";
 "settings.picker.cursorPeekKey.help" = "While the pointer is hidden for camera control, holding this key shows it so you can click something. Letting go hides it again.";
 "settings.cursorPeek.command" = "Command";
 "settings.cursorPeek.control" = "Control";
 "settings.cursorPeek.shift" = "Shift";
 "settings.cursorPeek.off" = "Off";
+
+"menubar.permissions" = "Permissions…";
+"preferences.tab.permissions" = "Permissions";
+"permissions.header" = "Permissions";
+"permissions.subtext" = "PlayCover works best with these permissions. Allow each one in System Settings; this screen updates on its own.";
+"permissions.fullDiskAccess.title" = "Full Disk Access";
+"permissions.fullDiskAccess.reason" = "Required to keep a game's data on the same drive as the game.";
+"permissions.screenRecording.title" = "Screen Recording";
+"permissions.screenRecording.reason" = "Used for keymap screen detectors and the keymap editor's frozen screen.";
+"permissions.screenRecording.reopenHint" = "Screen Recording takes effect after PlayCover reopens.";
+"permissions.notifications.title" = "Notifications";
+"permissions.notifications.reason" = "Optional: tells you when a download or install finishes.";
+"permissions.readdHint" = "If PlayCover is already listed and on but this still says Not yet, remove it with the minus (−) button and add /Applications/PlayCover.app again.";
+"permissions.state.granted" = "Granted";
+"permissions.state.notYet" = "Not yet";
+"permissions.state.unknown" = "Can't check";
+"permissions.state.needsMacOS14" = "Needs macOS 14 or later";
+"permissions.reopen.gamesRunning" = "Quit your running games first.";
+"permissions.context.launchBlocked" = "%@ didn't start: its data is on the drive and PlayCover needs Full Disk Access to mount it. Allow it, then launch again.";
+"permissions.context.moveSkipped" = "%@'s data stays on this Mac for now; it moves to the drive after you allow Full Disk Access.";
+"permissions.action.allow" = "Open System Settings";
+"permissions.action.ask" = "Allow";
+"permissions.action.reopen" = "Quit & Reopen PlayCover";
+"permissions.action.notNow" = "Not now";
+"permissions.action.done" = "Done";
+"permissions.dontAsk" = "Don't ask again when PlayCover opens";
+"permissions.settings.description" = "Check and allow the permissions PlayCover uses: Full Disk Access, Screen Recording and Notifications.";
+"permissions.settings.open" = "Permissions…";

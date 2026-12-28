@@ -6,40 +6,61 @@
 import Foundation
 
 class Macho {
+    /// Universal binaries, also those with 64-bit offsets (FAT_MAGIC_64), in either byte order
+    static func isFatMagic(_ magic: UInt32) -> Bool {
+        [FAT_MAGIC, FAT_CIGAM, FAT_MAGIC_64, FAT_CIGAM_64].contains(magic)
+    }
+
+    /// The files PlayCover converts: 64-bit Mach-O files in native byte order and universal binaries.
+    /// Installing and parsing share this check, so no kind of executable skips conversion.
+    /// Byte-swapped thin files are left out: the load command writer only handles native order.
+    static func isMachOMagic(_ header: Data) -> Bool {
+        guard header.count >= MemoryLayout<UInt32>.size else { return false }
+        let magic = Data(header.prefix(MemoryLayout<UInt32>.size)).extract(UInt32.self)
+        return isFatMagic(magic) || magic == MH_MAGIC_64
+    }
+
     static func stripBinary(_ binary: inout Data) throws {
+        guard binary.count >= MemoryLayout<fat_header>.size else { return }
         var header = binary.extract(fat_header.self)
         var offset = MemoryLayout.size(ofValue: header)
-        let shouldSwap = header.magic == FAT_CIGAM
+        // Universal binaries with 64-bit offsets (FAT_MAGIC_64) list their slices as fat_arch_64
+        let isFat64 = header.magic == FAT_MAGIC_64 || header.magic == FAT_CIGAM_64
+        let shouldSwap = header.magic == FAT_CIGAM || header.magic == FAT_CIGAM_64
 
-        if header.magic == FAT_MAGIC || header.magic == FAT_CIGAM {
+        if isFatMagic(header.magic) {
             // Make sure the endianness is correct
             if shouldSwap {
                 swap_fat_header(&header, NXHostByteOrder())
             }
 
+            let archSize = isFat64 ? MemoryLayout<fat_arch_64>.size : MemoryLayout<fat_arch>.size
             for _ in 0..<header.nfat_arch {
-                var arch = binary.extract(fat_arch.self, offset: offset)
-                if shouldSwap {
-                    swap_fat_arch(&arch, 1, NXHostByteOrder())
-                }
+                guard offset + archSize <= binary.count else { break }
+                let arch = fatArch(binary, at: offset, is64: isFat64, swap: shouldSwap)
 
                 if arch.cputype == CPU_TYPE_ARM64 {
                     print("Found ARM64 arch in fat binary")
 
+                    guard arch.range.upperBound <= UInt64(binary.count) else {
+                        throw PlayCoverError.failedToStripBinary
+                    }
                     binary = binary
-                        .subdata(in: Int(arch.offset)..<Int(arch.offset+arch.size))
+                        .subdata(in: Int(arch.range.lowerBound)..<Int(arch.range.upperBound))
 
                     return
                 }
 
-                offset += Int(MemoryLayout.size(ofValue: arch))
+                offset += archSize
             }
 
             throw PlayCoverError.failedToStripBinary
         }
     }
 
-    static func convertMacho(_ macho: URL) throws {
+    /// - Parameter keepSDK: Keep the game's own SDK version, when it's newer than 14.0, instead of
+    ///   stamping 14.0
+    static func convertMacho(_ macho: URL, keepSDK: Bool = false) throws {
         print("Converting MachO at \(macho.path)")
 
         var binary = try Data(contentsOf: macho)
@@ -47,7 +68,7 @@ class Macho {
         print("Stripping MachO...")
         try stripBinary(&binary)
         print("Replacing version command...")
-        try replaceVersionCommand(&binary)
+        try replaceVersionCommand(&binary, keepSDK: keepSDK)
         print("Replacing instances of @rpath dylibs...")
         try replaceLibraries(&binary)
 
@@ -129,13 +150,15 @@ class Macho {
         }, atEnd: false)
     }
 
-    static func replaceVersionCommand(_ binary: inout Data) throws {
+    static func replaceVersionCommand(_ binary: inout Data, keepSDK: Bool = false) throws {
+        let defaultSDK: UInt32 = 0x000e0000
+        let sdk = keepSDK ? max(defaultSDK, try sdkVersion(of: binary) ?? 0) : defaultSDK
 
         var macCatalystCommand = build_version_command(cmd: UInt32(LC_BUILD_VERSION),
                                                        cmdsize: 24,
                                                        platform: UInt32(PLATFORM_MACCATALYST),
                                                        minos: 0x000b0000,
-                                                       sdk: 0x000e0000,
+                                                       sdk: sdk,
                                                        ntools: 0)
 
         try replaceLastCommand(&binary, satisfy: {data, shouldSwap in
@@ -284,5 +307,51 @@ class Macho {
             return false
         }
         return result
+    }
+}
+
+extension Macho {
+    /// The CPU type and byte range of one slice of a universal binary
+    private static func fatArch(_ binary: Data, at offset: Int, is64: Bool,
+                                swap: Bool) -> (cputype: cpu_type_t, range: Range<UInt64>) {
+        if is64 {
+            var arch = binary.extract(fat_arch_64.self, offset: offset)
+            if swap {
+                swap_fat_arch_64(&arch, 1, NXHostByteOrder())
+            }
+            let (end, overflow) = arch.offset.addingReportingOverflow(arch.size)
+            return (arch.cputype, arch.offset..<(overflow ? UInt64.max : end))
+        }
+        var arch = binary.extract(fat_arch.self, offset: offset)
+        if swap {
+            swap_fat_arch(&arch, 1, NXHostByteOrder())
+        }
+        let start = UInt64(arch.offset)
+        let end = start + UInt64(arch.size)
+        return (arch.cputype, start..<end)
+    }
+
+    /// The SDK version the binary was built with, from LC_BUILD_VERSION or an older LC_VERSION_MIN_* command
+    static func sdkVersion(of binary: Data) throws -> UInt32? {
+        var sdk: UInt32?
+        _ = try iterateLoadCommands(binary: binary) { offset, shouldSwap in
+            let loadCommand = binary.extract(load_command.self,
+                                             offset: offset,
+                                             swap: shouldSwap ? swap_load_command:nil)
+            if loadCommand.cmd == UInt32(LC_BUILD_VERSION) {
+                sdk = binary.extract(build_version_command.self,
+                                     offset: offset,
+                                     swap: shouldSwap ? swap_build_version_command:nil).sdk
+                return true
+            }
+            if [UInt32(LC_VERSION_MIN_IPHONEOS), UInt32(LC_VERSION_MIN_MACOSX)].contains(loadCommand.cmd) {
+                sdk = binary.extract(version_min_command.self,
+                                     offset: offset,
+                                     swap: shouldSwap ? swap_version_min_command:nil).sdk
+                return true
+            }
+            return false
+        }
+        return sdk
     }
 }

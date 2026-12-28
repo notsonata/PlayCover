@@ -11,7 +11,12 @@ class NotifyService: NSObject, UNUserNotificationCenterDelegate {
 
     static let shared = NotifyService()
 
-    func allowNotify() {
+    /// Delivers notifications without asking for them; asking happens on the permissions setup screen
+    func setUp() {
+        UNUserNotificationCenter.current().delegate = self
+    }
+
+    func allowNotify(completion: @escaping () -> Void = {}) {
         UNUserNotificationCenter.current().delegate = self
         UNUserNotificationCenter.current().requestAuthorization(options: [.badge, .alert, .sound]) { _, error in
             if error != nil {
@@ -19,6 +24,7 @@ class NotifyService: NSObject, UNUserNotificationCenterDelegate {
             } else {
                 print("Authorized by the user")
             }
+            completion()
         }
     }
 

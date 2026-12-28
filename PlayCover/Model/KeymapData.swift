@@ -11,6 +11,11 @@ struct KeyModelTransform: Codable {
     var size: CGFloat
     var xCoord: CGFloat
     var yCoord: CGFloat
+    /// Edge the element keeps its distance to when the window's shape differs from the keymap's
+    /// layoutAspect: "left", "center" or "right". Missing means worked out from the position.
+    var horizontalAnchor: String?
+    /// "top", "center" or "bottom"; missing means worked out from the position
+    var verticalAnchor: String?
 }
 
 /// A button's behavior (tap, toggle, turbo, swipe...). PlayTools acts on it; PlayCover only keeps it
@@ -148,6 +153,8 @@ struct Keymap: Codable {
     var joystickModel: [JoystickModel] = []
     var mouseAreaModel: [MouseAreaModel] = []
     var labelModels: [TextLabelModel]?
+    /// Game window width / height when the keymap was saved; missing means positions just stretch
+    var layoutAspect: Double?
     var bundleIdentifier: String
     var version = "2.0.0"
 }
